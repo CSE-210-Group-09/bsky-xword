@@ -64,12 +64,12 @@ function Game({ user, locked, onLogout }: GameProps) {
     crossword.selectClue(clue, dir);
   };
   
-  // Compute the Leaderboard ranking purely by elapsed time
+  // Mock leaderboard in the same shape as the API, until #43 fetches the real one
   const leaderboard = useMemo(() => {
     const userEntry: Friend = { ...CURRENT_USER, timeSeconds: userFirstScore };
     return rankLeaderboard([...INITIAL_FRIENDS, userEntry]);
   }, [userFirstScore]);
-  const currentUserRank = getCurrentUserRank(leaderboard.ranked);
+  const currentUserRank = getCurrentUserRank(leaderboard);
 
   return (
     <div className={`app-container ${locked ? 'app-locked' : ''}`} inert={locked}>
@@ -129,12 +129,7 @@ function Game({ user, locked, onLogout }: GameProps) {
               />
             )}
             {activeTab === 'leaderboard' && (
-              <LeaderboardPanel
-                ranked={leaderboard.ranked}
-                unranked={leaderboard.unranked}
-                userFirstScore={userFirstScore}
-                currentUserRank={currentUserRank}
-              />
+              <LeaderboardPanel solved={userFirstScore !== null} status="ready" entries={leaderboard} />
             )}
           </div>
         </div>
@@ -145,7 +140,7 @@ function Game({ user, locked, onLogout }: GameProps) {
           puzzleDate={puzzle.date}
           secondsElapsed={timer.secondsElapsed}
           currentUserRank={currentUserRank}
-          ranked={leaderboard.ranked}
+          ranked={leaderboard}
           onViewLeaderboard={() => {
             setShowModal(false);
             setActiveTab('leaderboard');
