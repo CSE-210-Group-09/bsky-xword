@@ -1,11 +1,14 @@
-import { useState, useMemo } from 'react';
-import type { Clue, Direction, Friend, Puzzle, Tab } from '../types';
+import { useEffect, useState, useMemo } from 'react';
+import type { AuthUser, Clue, Direction, Friend, Puzzle, Tab } from '../types';
 import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
+import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress } from '../lib/puzzles/progress';
 import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
 import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { useCrossword } from '../hooks/useCrossword';
 import { useTimer } from '../hooks/useTimer';
+import { useAuth } from '../hooks/useAuth';
 import { Header } from '../components/layout/Header';
+import { LoginGate } from '../components/layout/LoginGate';
 import { CurrentClueBar } from '../components/crossword/CurrentClueBar';
 import { Grid } from '../components/crossword/Grid';
 import { CluesPanel } from '../components/crossword/CluesPanel';
@@ -16,37 +19,73 @@ import { CompletionModal } from '../components/modals/CompletionModal';
 export default function App() {
   const today = useTodayPuzzle();
 
-  if (today.status === 'ready' && today.puzzle) return <Game puzzle={today.puzzle} />;
+  if (today.status !== 'ready' || !today.puzzle) {
+    return (
+      <div className="app-container">
+        <div className="puzzle-status" role={today.status === 'error' ? 'alert' : 'status'}>
+          {today.status === 'loading' && <p>Loading today's puzzle...</p>}
+          {today.status === 'missing' && <p>No puzzle today, check back later.</p>}
+          {today.status === 'error' && (
+            <>
+              <p>Couldn't load today's puzzle. Check your connection and try again.</p>
+              <button className="btn btn-primary" onClick={today.retry}>
+                Retry
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return <PlayPuzzle puzzle={today.puzzle} />;
+}
+
+/** A loaded puzzle behind the login gate (#32). */
+export function PlayPuzzle({ puzzle }: { puzzle: Puzzle }) {
+  const auth = useAuth();
+  const locked = auth.status !== 'signed-in';
 
   return (
-    <div className="app-container">
-      <div className="puzzle-status" role={today.status === 'error' ? 'alert' : 'status'}>
-        {today.status === 'loading' && <p>Loading today's puzzle...</p>}
-        {today.status === 'missing' && <p>No puzzle today, check back later.</p>}
-        {today.status === 'error' && (
-          <>
-            <p>Couldn't load today's puzzle. Check your connection and try again.</p>
-            <button className="btn btn-primary" onClick={today.retry}>
-              Retry
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+    <>
+      {/* key resets the grid and timer so the next account doesn't inherit them */}
+      <Game key={auth.user?.did ?? 'signed-out'} puzzle={puzzle} user={auth.user} locked={locked} onLogout={auth.logout} />
+      {locked && <LoginGate status={auth.status} onLogin={auth.login} />}
+    </>
   );
 }
 
+interface GameProps {
+  puzzle: Puzzle;
+  user?: AuthUser;
+  locked: boolean;
+  onLogout: () => void;
+}
+
 /** One play of a puzzle. Rendered only once the puzzle has loaded. */
-export function Game({ puzzle }: { puzzle: Puzzle }) {
+function Game({ puzzle, user, locked, onLogout }: GameProps) {
+
+  // The player's saved progress for today's puzzle (ADR 0013), read once before the first
+  // render so the grid and timer start where they left off. Nothing is loaded behind the
+  // login gate; Game remounts with the account's key once the player signs in.
+  const [saved] = useState(() => {
+    if (!user) return null;
+    clearStaleProgress(puzzle.date);
+    return loadProgress(puzzle, user.did);
+  });
 
   const [showModal, setShowModal] = useState(false);
   // Active side panel tab: 'clues' or 'leaderboard'
   const [activeTab, setActiveTab] = useState<Tab>('clues');
-  // Frozen first completion score (purely in-memory, resets on browser refresh)
-  const [userFirstScore, setUserFirstScore] = useState<number | null>(null);
+  // Frozen first completion score, saved with the rest of the progress
+  const [userFirstScore, setUserFirstScore] = useState<number | null>(saved?.finalSeconds ?? null);
 
-  const [timerActive, setTimerActive] = useState(true);
-  const timer = useTimer(timerActive);
+  const [timerActive, setTimerActive] = useState(!saved?.completed);
+  const timer = useTimer({
+    running: timerActive && !locked,
+    initialElapsed: saved?.elapsedSeconds,
+    initialPenalties: saved?.penaltySeconds,
+  });
 
   // Stop the timer, freeze the first completion time and show the modal. Auto-fill falls back to 45s if the timer has not ticked yet.
   // getTotalSeconds() includes a penalty from the same click, e.g. revealing the last square.
@@ -63,26 +102,55 @@ export function Game({ puzzle }: { puzzle: Puzzle }) {
   };
 
   const crossword = useCrossword(puzzle, {
-    disabled: showModal,
+    disabled: showModal || locked,
     onComplete: handleComplete,
     onPenalty: timer.addPenalty,
+    initial: saved ?? undefined,
   });
+
+  // Save on every change, including each timer tick (about 10-20 µs a write, ADR 0013).
+  // Nothing is saved behind the login gate.
+  useEffect(() => {
+    if (!user) return;
+    saveProgress({
+      version: PROGRESS_VERSION,
+      date: puzzle.date,
+      did: user.did,
+      grid: crossword.grid,
+      revealed: crossword.revealed,
+      incorrect: crossword.incorrect,
+      elapsedSeconds: timer.elapsedSeconds,
+      penaltySeconds: timer.penaltySeconds,
+      revealCount: crossword.revealCount,
+      checkCount: crossword.checkCount,
+      completed: crossword.isCompleted,
+      finalSeconds: userFirstScore,
+    });
+  }, [
+    user, puzzle.date, crossword.grid, crossword.revealed, crossword.incorrect, timer.elapsedSeconds,
+    timer.penaltySeconds, crossword.revealCount, crossword.checkCount, crossword.isCompleted, userFirstScore,
+  ]);
 
   const handleClueClick = (clue: Clue, dir: Direction) => {
     setActiveTab('clues');
     crossword.selectClue(clue, dir);
   };
   
-  // Compute the Leaderboard ranking purely by elapsed time
+  // Mock leaderboard in the same shape as the API, until #43 fetches the real one
   const leaderboard = useMemo(() => {
     const userEntry: Friend = { ...CURRENT_USER, timeSeconds: userFirstScore };
     return rankLeaderboard([...INITIAL_FRIENDS, userEntry]);
   }, [userFirstScore]);
-  const currentUserRank = getCurrentUserRank(leaderboard.ranked);
+  const currentUserRank = getCurrentUserRank(leaderboard);
 
   return (
-    <div className="app-container">
-      <Header secondsElapsed={timer.displayedSeconds} recentPenalty={timer.recentPenalty} />
+    <div className={`app-container ${locked ? 'app-locked' : ''}`} inert={locked}>
+      <Header
+        secondsElapsed={timer.displayedSeconds}
+        recentPenalty={timer.recentPenalty}
+        user={user}
+        onLogout={onLogout}
+      />
       <CurrentClueBar activeClue={crossword.activeClue} direction={crossword.direction} />
 
       <main className="puzzle-layout">
@@ -161,12 +229,7 @@ export function Game({ puzzle }: { puzzle: Puzzle }) {
               />
             )}
             {activeTab === 'leaderboard' && (
-              <LeaderboardPanel
-                ranked={leaderboard.ranked}
-                unranked={leaderboard.unranked}
-                userFirstScore={userFirstScore}
-                currentUserRank={currentUserRank}
-              />
+              <LeaderboardPanel solved={userFirstScore !== null} status="ready" entries={leaderboard} />
             )}
           </div>
         </div>
@@ -174,9 +237,10 @@ export function Game({ puzzle }: { puzzle: Puzzle }) {
 
       {showModal && (
         <CompletionModal
+          puzzleDate={puzzle.date}
           secondsElapsed={timer.secondsElapsed}
           currentUserRank={currentUserRank}
-          ranked={leaderboard.ranked}
+          ranked={leaderboard}
           onViewLeaderboard={() => {
             setShowModal(false);
             setActiveTab('leaderboard');

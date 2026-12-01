@@ -1,7 +1,9 @@
 import type { RankedFriend } from '../../types';
 import { formatTime } from '../../lib/format';
+import { ShareButtons } from './ShareButtons';
 
 interface CompletionModalProps {
+  puzzleDate: string;
   secondsElapsed: number;
   currentUserRank: number | null;
   ranked: RankedFriend[];
@@ -10,6 +12,7 @@ interface CompletionModalProps {
 }
 
 export function CompletionModal({
+  puzzleDate,
   secondsElapsed,
   currentUserRank,
   ranked,
@@ -55,7 +58,7 @@ export function CompletionModal({
                   <span className="modal-lb-rank">
                     {item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : item.rank}
                   </span>
-                  <span>{item.displayName}</span>
+                  <span>{item.displayName || item.handle}</span>
                   {item.isCurrentUser && <span className="you-tag">YOU</span>}
                 </div>
                 <strong>{formatTime(item.timeSeconds)}</strong>
@@ -63,6 +66,8 @@ export function CompletionModal({
             ))}
           </div>
         </div>
+
+        <ShareButtons date={puzzleDate} timeSeconds={secondsElapsed} rank={currentUserRank} />
 
         <div className="modal-actions">
           <button className="btn btn-primary" onClick={onViewLeaderboard}>
