@@ -17,6 +17,7 @@
     "types",
     "lib/db",
     "lib/atproto/appview.ts",
-    "lib/puzzles/parse.ts"
+    "lib/puzzles/parse.ts",
+    "lib/puzzles/today.ts"
   ]
 }
