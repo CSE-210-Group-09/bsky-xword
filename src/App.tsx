@@ -47,7 +47,6 @@ export default function App() {
   // Reset grid for a reattempt (does NOT reset userFirstScore)
   const handleReset = () => {
     crossword.reset();
-    timer.reset();
     setTimerActive(true);
     setShowModal(false);
   };
@@ -61,7 +60,11 @@ export default function App() {
 
   return (
     <div className="app-container">
-      <Header secondsElapsed={timer.displayedSeconds} recentPenalty={timer.recentPenalty} />
+      <Header
+        secondsElapsed={timer.displayedSeconds}
+        recentPenalty={timer.recentPenalty}
+        penaltyCount={timer.penaltyCount}
+      />
       <CurrentClueBar activeClue={crossword.activeClue} direction={crossword.direction} />
 
       <main className="puzzle-layout">

@@ -15,8 +15,8 @@ export interface UseTimerReturn {
   displayedSeconds: number;
   secondsElapsed: number; // Alias for displayedSeconds for backwards compatibility
   recentPenalty: number | null;
+  penaltyCount: number;
   addPenalty: (seconds: number) => void;
-  reset: () => void;
 }
 
 /**
@@ -37,7 +37,9 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
   const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsed);
   const [penaltySeconds, setPenaltySeconds] = useState(initialPenalties);
   const [recentPenalty, setRecentPenalty] = useState<number | null>(null);
+  const [penaltyCount, setPenaltyCount] = useState(0);
 
+  const bankedMsRef = useRef(0);
   const penaltyTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Clear timeout on unmount
@@ -54,20 +56,32 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     if (!running) return;
 
     let interval: ReturnType<typeof setInterval> | undefined;
+    let segmentStart = 0;
+
+    const flush = () => {
+      const now = Date.now();
+      const total = bankedMsRef.current + (now - segmentStart);
+      const whole = Math.floor(total / 1000);
+      if (whole > 0) {
+        setElapsedSeconds((prev) => prev + whole);
+      }
+      bankedMsRef.current = total - whole * 1000;
+      segmentStart = now;
+    };
 
     const start = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
         return;
       }
       if (!interval) {
-        interval = setInterval(() => {
-          setElapsedSeconds((prev) => prev + 1);
-        }, 1000);
+        segmentStart = Date.now();
+        interval = setInterval(flush, 250);
       }
     };
 
     const stop = () => {
       if (interval) {
+        flush();
         clearInterval(interval);
         interval = undefined;
       }
@@ -98,6 +112,7 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
   const addPenalty = useCallback((seconds: number) => {
     setPenaltySeconds((prev) => prev + seconds);
     setRecentPenalty(seconds);
+    setPenaltyCount((prev) => prev + 1);
 
     if (penaltyTimeoutRef.current) {
       clearTimeout(penaltyTimeoutRef.current);
@@ -108,15 +123,6 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     }, 1500);
   }, []);
 
-  const reset = useCallback(() => {
-    setElapsedSeconds(0);
-    setPenaltySeconds(0);
-    setRecentPenalty(null);
-    if (penaltyTimeoutRef.current) {
-      clearTimeout(penaltyTimeoutRef.current);
-    }
-  }, []);
-
   const displayedSeconds = elapsedSeconds + penaltySeconds;
 
   return {
@@ -125,7 +131,7 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     displayedSeconds,
     secondsElapsed: displayedSeconds,
     recentPenalty,
+    penaltyCount,
     addPenalty,
-    reset,
   };
 }

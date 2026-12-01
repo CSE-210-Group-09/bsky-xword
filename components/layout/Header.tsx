@@ -3,9 +3,10 @@ import { formatTime } from '../../lib/format';
 interface HeaderProps {
   secondsElapsed: number;
   recentPenalty?: number | null;
+  penaltyCount?: number;
 }
 
-export function Header({ secondsElapsed, recentPenalty }: HeaderProps) {
+export function Header({ secondsElapsed, recentPenalty, penaltyCount }: HeaderProps) {
   return (
     <header className="header">
       <div className="brand">
@@ -20,7 +21,7 @@ export function Header({ secondsElapsed, recentPenalty }: HeaderProps) {
         <span>⏱️</span>
         <span>{formatTime(secondsElapsed)}</span>
         {recentPenalty != null && (
-          <span className="penalty-badge" data-testid="penalty-badge">
+          <span key={penaltyCount} className="penalty-badge" data-testid="penalty-badge">
             +{recentPenalty}s
           </span>
         )}
