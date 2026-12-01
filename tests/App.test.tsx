@@ -42,12 +42,12 @@ describe('finishing the puzzle with a reveal (#27)', () => {
     expect(container.querySelector('.stat-value')?.textContent).toContain(shown);
 
     act(() => { fireEvent.click(screen.getByRole('button', { name: /View.*Leaderboard/i })); });
-    const notice = container.querySelector('.leaderboard-notice') as HTMLElement;
+    const myRow = container.querySelector('.leaderboard-item.is-current-user') as HTMLElement;
     const expectedRank = getCurrentUserRank(
-      rankLeaderboard([...INITIAL_FRIENDS, { ...CURRENT_USER, timeSeconds: total }]).ranked,
+      rankLeaderboard([...INITIAL_FRIENDS, { ...CURRENT_USER, timeSeconds: total }]),
     );
-    expect(notice.textContent).toContain(`first completion of ${shown}`);
-    expect(notice.textContent).toContain(`#${expectedRank}`);
+    expect(myRow.querySelector('.user-time-pill')?.textContent).toBe(shown);
+    expect(myRow.querySelector(`.leaderboard-rank.rank-${expectedRank}`)).not.toBeNull();
   });
 });
 
@@ -110,7 +110,8 @@ describe('saved progress (#29)', () => {
 
     expect(container.querySelector('.timer-box')?.textContent).toContain('1:50');
     fireEvent.click(screen.getByRole('button', { name: /Friends Leaderboard/ }));
-    expect(container.querySelector('.leaderboard-notice')?.textContent).toContain('first completion of 1:50');
+    const myRow = container.querySelector('.leaderboard-item.is-current-user');
+    expect(myRow?.querySelector('.user-time-pill')?.textContent).toBe('1:50');
   });
 
   it('neither loads nor saves progress while signed out', async () => {
