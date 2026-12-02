@@ -21,6 +21,8 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: 'npm run dev',
+    // Log in through the mock, not real Bluesky OAuth (#76, docs/oauth.md).
+    env: { VITE_AUTH_MODE: 'mock' },
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
