@@ -18,6 +18,7 @@
     "lib/db",
     "lib/atproto/appview.ts",
     "lib/atproto/scope.ts",
-    "lib/puzzles/parse.ts"
+    "lib/puzzles/parse.ts",
+    "lib/puzzles/today.ts"
   ]
 }

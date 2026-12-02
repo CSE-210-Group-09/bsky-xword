@@ -1,11 +1,12 @@
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import path from 'node:path';
-import type { ApiError, HealthResponse } from '../types/api.js';
+import type { ApiError, HealthResponse, PuzzleResponse } from '../types/api.js';
 import { AppViewError, type AppView } from '../lib/atproto/appview.js';
 import type { ResultsDatabase } from '../lib/db/index.js';
 import { isPuzzleDate } from '../lib/puzzles/parse.js';
 import { OAUTH_SCOPE } from '../lib/atproto/scope.js';
+import { pacificDate, PuzzleUnavailableError, type PuzzleSource } from '../lib/puzzles/today.js';
 import { buildLeaderboard } from './leaderboard.js';
 
 // did:plc:… or did:web:… (W3C DID syntax, bounded so junk never reaches the AppView).
@@ -24,10 +25,14 @@ export interface AppOptions {
   database?: ResultsDatabase;
   /** Bluesky AppView for follow lists and profiles. */
   appView?: AppView;
+  /** Supplies daily puzzles; GET /api/puzzle/today returns 404 when omitted. */
+  puzzles?: PuzzleSource;
+  /** Clock for "today"; injectable so tests can pin the time. */
+  now?: () => Date;
 }
 
 export function createApp({
-  production = false, staticDir = path.resolve('dist'), publicUrl, database, appView,
+  production = false, staticDir = path.resolve('dist'), publicUrl, database, appView, puzzles, now = () => new Date(),
 }: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -41,6 +46,22 @@ export function createApp({
   }
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true } satisfies HealthResponse);
+  });
+  app.get('/api/puzzle/today', async (req, res, next) => {
+    // ?date= lets developers load another day's file; production always uses today.
+    const override = production ? undefined : req.query.date;
+    if (override !== undefined && (typeof override !== 'string' || !isPuzzleDate(override))) {
+      return sendError(res, 400, 'INVALID_DATE', 'date must be a real YYYY-MM-DD date');
+    }
+    const date = override ?? pacificDate(now());
+    try {
+      if (!puzzles) throw new PuzzleUnavailableError('missing', date);
+      res.json(await puzzles.getPuzzleForDate(date) satisfies PuzzleResponse);
+    } catch (error) {
+      if (!(error instanceof PuzzleUnavailableError)) return next(error);
+      if (error.reason === 'invalid') console.error(`Invalid puzzle file for ${date}:`, error.cause);
+      sendError(res, 404, 'PUZZLE_NOT_FOUND', `No puzzle is available for ${date}`);
+    }
   });
   app.get('/api/leaderboard', async (req, res, next) => {
     const { did, date } = req.query;

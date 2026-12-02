@@ -1,3 +1,5 @@
+import type { Puzzle } from './index.js';
+
 export interface HealthResponse {
   ok: true;
 }
@@ -25,3 +27,5 @@ export interface LeaderboardResponse {
   date: string;
   entries: LeaderboardEntry[];
 }
+/** GET /api/puzzle/today. Includes the solution: answers are checked client-side (ADR 0006). */
+export type PuzzleResponse = Puzzle;
