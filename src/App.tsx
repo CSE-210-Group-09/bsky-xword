@@ -22,7 +22,7 @@ export default function App() {
     <>
       {/* key resets the grid and timer so the next account doesn't inherit them */}
       <Game key={auth.user?.did ?? 'signed-out'} user={auth.user} locked={locked} onLogout={auth.logout} />
-      {locked && <LoginGate status={auth.status} onLogin={auth.login} />}
+      {locked && <LoginGate status={auth.status} onLogin={auth.login} error={auth.error} />}
     </>
   );
 }
