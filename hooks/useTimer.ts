@@ -15,10 +15,10 @@ export interface UseTimerReturn {
   displayedSeconds: number;
   secondsElapsed: number; // Alias for displayedSeconds for backwards compatibility
   recentPenalty: number | null;
+  penaltyCount: number;
   addPenalty: (seconds: number) => void;
-  /** Elapsed plus penalty seconds, current even before React re-renders. */
+  /** Elapsed plus penalty seconds, current even before React re-renders or the next flush. */
   getTotalSeconds: () => number;
-  reset: () => void;
 }
 
 /**
@@ -39,6 +39,7 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
   const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsed);
   const [penaltySeconds, setPenaltySeconds] = useState(initialPenalties);
   const [recentPenalty, setRecentPenalty] = useState<number | null>(null);
+  const [penaltyCount, setPenaltyCount] = useState(0);
 
   const penaltyTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -46,6 +47,8 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
   // completion would be missed. These refs track the same totals synchronously.
   const elapsedRef = useRef(initialElapsed);
   const penaltyRef = useRef(initialPenalties);
+  const bankedMsRef = useRef(0);
+  const segmentStartRef = useRef<number | null>(null);
 
   // Clear timeout on unmount
   useEffect(() => {
@@ -62,23 +65,36 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
 
     let interval: ReturnType<typeof setInterval> | undefined;
 
+    const flush = () => {
+      if (segmentStartRef.current === null) return;
+      const now = Date.now();
+      const total = bankedMsRef.current + (now - segmentStartRef.current);
+      const whole = Math.floor(total / 1000);
+      if (whole > 0) {
+        elapsedRef.current += whole;
+        setElapsedSeconds(elapsedRef.current);
+      }
+      bankedMsRef.current = total - whole * 1000;
+      segmentStartRef.current = now;
+    };
+
     const start = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
         return;
       }
       if (!interval) {
-        interval = setInterval(() => {
-          elapsedRef.current += 1;
-          setElapsedSeconds(elapsedRef.current);
-        }, 1000);
+        segmentStartRef.current = Date.now();
+        interval = setInterval(flush, 250);
       }
     };
 
     const stop = () => {
       if (interval) {
+        flush();
         clearInterval(interval);
         interval = undefined;
       }
+      segmentStartRef.current = null;
     };
 
     const handleVisibilityChange = () => {
@@ -107,6 +123,7 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     penaltyRef.current += seconds;
     setPenaltySeconds(penaltyRef.current);
     setRecentPenalty(seconds);
+    setPenaltyCount((prev) => prev + 1);
 
     if (penaltyTimeoutRef.current) {
       clearTimeout(penaltyTimeoutRef.current);
@@ -117,17 +134,11 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     }, 1500);
   }, []);
 
-  const getTotalSeconds = useCallback(() => elapsedRef.current + penaltyRef.current, []);
-
-  const reset = useCallback(() => {
-    elapsedRef.current = 0;
-    penaltyRef.current = 0;
-    setElapsedSeconds(0);
-    setPenaltySeconds(0);
-    setRecentPenalty(null);
-    if (penaltyTimeoutRef.current) {
-      clearTimeout(penaltyTimeoutRef.current);
-    }
+  const getTotalSeconds = useCallback(() => {
+    const unflushedWhole = segmentStartRef.current !== null
+      ? Math.floor((bankedMsRef.current + (Date.now() - segmentStartRef.current)) / 1000)
+      : 0;
+    return elapsedRef.current + unflushedWhole + penaltyRef.current;
   }, []);
 
   const displayedSeconds = elapsedSeconds + penaltySeconds;
@@ -138,8 +149,8 @@ export function useTimer(optionsOrRunning: boolean | UseTimerOptions = true): Us
     displayedSeconds,
     secondsElapsed: displayedSeconds,
     recentPenalty,
+    penaltyCount,
     addPenalty,
     getTotalSeconds,
-    reset,
   };
 }
