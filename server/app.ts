@@ -8,6 +8,7 @@ import { validateResultRecord } from '../lib/atproto/result.js';
 import type { ResultsDatabase } from '../lib/db/index.js';
 import { RESULT_COLLECTION } from '../types/atproto.js';
 import { isPuzzleDate } from '../lib/puzzles/parse.js';
+import { OAUTH_SCOPE } from '../lib/atproto/scope.js';
 import { pacificDate, PuzzleUnavailableError, type PuzzleSource } from '../lib/puzzles/today.js';
 import { buildLeaderboard } from './leaderboard.js';
 
@@ -21,6 +22,8 @@ const sendError = (res: express.Response, status: number, code: string, message:
 export interface AppOptions {
   production?: boolean;
   staticDir?: string;
+  /** Public origin of the app, e.g. https://xword.example.com; serves /client-metadata.json when set. */
+  publicUrl?: string;
   /** Results index; the leaderboard returns 503 without it. */
   database?: ResultsDatabase;
   /** Bluesky AppView for follow lists and profiles. */
@@ -34,11 +37,18 @@ export interface AppOptions {
 }
 
 export function createApp({
-  production = false, staticDir = path.resolve('dist'), database, appView, records, puzzles, now = () => new Date(),
+  production = false, staticDir = path.resolve('dist'), publicUrl, database, appView, records, puzzles, now = () => new Date(),
 }: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
+  if (publicUrl) {
+    // OAuth client metadata for production (ADR 0011). Its URL is the client ID,
+    // so it must be served from the app's public origin over HTTPS.
+    app.get('/client-metadata.json', (_req, res) => {
+      res.json(oauthClientMetadata(publicUrl));
+    });
+  }
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true } satisfies HealthResponse);
   });
@@ -154,4 +164,21 @@ export function createApp({
   };
   app.use(handleError);
   return app;
+}
+
+/** The public OAuth client document; must match what the browser client expects (ADR 0011). */
+export function oauthClientMetadata(publicUrl: string) {
+  const origin = new URL(publicUrl).origin;
+  return {
+    client_id: `${origin}/client-metadata.json`,
+    client_name: 'Bluesky Xword',
+    client_uri: origin,
+    redirect_uris: [`${origin}/`],
+    scope: OAUTH_SCOPE,
+    grant_types: ['authorization_code', 'refresh_token'],
+    response_types: ['code'],
+    token_endpoint_auth_method: 'none',
+    application_type: 'web',
+    dpop_bound_access_tokens: true,
+  };
 }
