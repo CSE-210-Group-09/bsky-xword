@@ -49,29 +49,38 @@ export function loadProgress(puzzle: Puzzle, did: string, storage = browserStora
 }
 
 /**
- * Save progress; does nothing when storage is blocked or full. A finished
- * puzzle is never replaced by an unfinished one, so a stale second tab cannot
- * undo a completion (ADR 0008: one attempt).
+ * Save progress; does nothing when storage is blocked or full. The first
+ * completion is authoritative (ADR 0008: one attempt): a finished save is never
+ * replaced by an unfinished one, nor by a finish with a different frozen score,
+ * so a second tab can neither undo the completion nor overwrite its time.
+ * The tab that finished can still update its own save (same frozen score).
  */
 export function saveProgress(progress: SavedProgress, storage = browserStorage()): void {
   try {
     if (!storage) return;
     const key = progressKey(progress.date, progress.did);
-    if (!progress.completed && isFinishedSave(storage.getItem(key))) return;
+    const finished = finishedSave(storage.getItem(key));
+    if (finished && (!progress.completed || !sameAttempt(finished, progress))) return;
     storage.setItem(key, JSON.stringify(progress));
   } catch {
     // Playing on without saving is better than failing the game.
   }
 }
 
-/** True when a stored value is a readable save of a finished puzzle. */
-function isFinishedSave(raw: string | null): boolean {
-  if (!raw) return false;
+/** The frozen score of a stored save of a finished puzzle, or null when it isn't one. */
+function finishedSave(raw: string | null): { finalSeconds: unknown } | null {
+  if (!raw) return null;
   try {
-    return JSON.parse(raw)?.completed === true;
+    const value = JSON.parse(raw);
+    return value?.completed === true ? { finalSeconds: value.finalSeconds } : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** A finish with no frozen score yet can be filled in; otherwise the scores must match. */
+function sameAttempt(stored: { finalSeconds: unknown }, progress: SavedProgress): boolean {
+  return typeof stored.finalSeconds !== 'number' || stored.finalSeconds === progress.finalSeconds;
 }
 
 /** Remove progress saved for any other puzzle date, for every account. Other keys are left alone. */
