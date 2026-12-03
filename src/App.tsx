@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
-import type { AuthUser, Clue, Direction, Friend, Tab } from '../types';
-import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
+import type { AuthUser, Clue, Direction, Friend, Puzzle, Tab } from '../types';
+import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
 import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress } from '../lib/puzzles/progress';
 import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
 import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
@@ -15,27 +15,55 @@ import { CluesPanel } from '../components/crossword/CluesPanel';
 import { LeaderboardPanel } from '../components/leaderboard/LeaderboardPanel';
 import { CompletionModal } from '../components/modals/CompletionModal';
 
+/** Loads today's puzzle from the server (ADR 0007), then hands it to the game. */
 export default function App() {
+  const today = useTodayPuzzle();
+
+  if (today.status !== 'ready' || !today.puzzle) {
+    return (
+      <div className="app-container">
+        <div className="puzzle-status" role={today.status === 'error' ? 'alert' : 'status'}>
+          {today.status === 'loading' && <p>Loading today's puzzle...</p>}
+          {today.status === 'missing' && <p>No puzzle today, check back later.</p>}
+          {today.status === 'error' && (
+            <>
+              <p>Couldn't load today's puzzle. Check your connection and try again.</p>
+              <button className="btn btn-primary" onClick={today.retry}>
+                Retry
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return <PlayPuzzle puzzle={today.puzzle} />;
+}
+
+/** A loaded puzzle behind the login gate (#32). */
+export function PlayPuzzle({ puzzle }: { puzzle: Puzzle }) {
   const auth = useAuth();
   const locked = auth.status !== 'signed-in';
 
   return (
     <>
       {/* key resets the grid and timer so the next account doesn't inherit them */}
-      <Game key={auth.user?.did ?? 'signed-out'} user={auth.user} locked={locked} onLogout={auth.logout} />
+      <Game key={auth.user?.did ?? 'signed-out'} puzzle={puzzle} user={auth.user} locked={locked} onLogout={auth.logout} />
       {locked && <LoginGate status={auth.status} onLogin={auth.login} error={auth.error} />}
     </>
   );
 }
 
 interface GameProps {
+  puzzle: Puzzle;
   user?: AuthUser;
   locked: boolean;
   onLogout: () => void;
 }
 
-function Game({ user, locked, onLogout }: GameProps) {
-  const puzzle = EASY_PUZZLE;
+/** One play of a puzzle. Rendered only once the puzzle has loaded. */
+function Game({ puzzle, user, locked, onLogout }: GameProps) {
 
   // The player's saved progress for today's puzzle (ADR 0013), read once before the first
   // render so the grid and timer start where they left off. Nothing is loaded behind the

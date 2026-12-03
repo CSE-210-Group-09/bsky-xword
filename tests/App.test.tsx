@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../src/App';
+import { PlayPuzzle } from '../src/App';
 import { CURRENT_USER, INITIAL_FRIENDS } from '../lib/atproto/mockFriends';
 import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
@@ -26,7 +26,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('finishing the puzzle with a reveal (#27)', () => {
   it('counts the final reveal penalty in the timer, the frozen score and the rank', async () => {
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
     const [last, ...rest] = [...whiteCells].reverse();
     for (const { row, col } of rest) {
@@ -75,7 +75,7 @@ describe('saved progress (#29)', () => {
   beforeEach(() => localStorage.clear());
 
   it('saves letters as they are typed', async () => {
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
     fireEvent.click(cellAt(container, 0, 0));
     fireEvent.keyDown(window, { key: 'q' });
@@ -92,7 +92,7 @@ describe('saved progress (#29)', () => {
     localStorage.setItem(key, JSON.stringify(progress({
       grid, revealed, elapsedSeconds: 65, penaltySeconds: 10, revealCount: 1,
     })));
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
 
     expect(cellAt(container, 1, 0).textContent).toContain(EASY_PUZZLE.solution[1][0]);
@@ -105,7 +105,7 @@ describe('saved progress (#29)', () => {
     localStorage.setItem(key, JSON.stringify(progress({
       grid, elapsedSeconds: 80, penaltySeconds: 30, checkCount: 1, completed: true, finalSeconds: 110,
     })));
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
     act(() => { vi.advanceTimersByTime(3000); });
 
@@ -117,7 +117,7 @@ describe('saved progress (#29)', () => {
 
   it('neither loads nor saves progress while signed out', async () => {
     localStorage.setItem(key, JSON.stringify(progress({ elapsedSeconds: 80 })));
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
 
     expect(container.querySelector('.timer-box')?.textContent).toContain('0:00');
     expect(Object.keys(localStorage)).toEqual([key]);
@@ -125,7 +125,7 @@ describe('saved progress (#29)', () => {
 
   it('clears progress saved for an earlier puzzle', async () => {
     localStorage.setItem('bsky-xword:progress:2026-11-01', JSON.stringify(progress({ date: '2026-11-01' })));
-    render(<App />);
+    render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
 
     expect(localStorage.getItem('bsky-xword:progress:2026-11-01')).toBeNull();

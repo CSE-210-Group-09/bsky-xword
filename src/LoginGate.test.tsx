@@ -4,7 +4,8 @@ import type { Auth } from '../hooks/useAuth';
 import { useAuth } from '../hooks/useAuth';
 import { Header } from '../components/layout/Header';
 import { LoginGate } from '../components/layout/LoginGate';
-import App from './App';
+import { PlayPuzzle } from './App';
+import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
 
 vi.mock('../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 
@@ -86,7 +87,7 @@ describe('App with a different useAuth', () => {
 
   it('keeps the page locked while loading', () => {
     useAuthMock.mockReturnValue(fakeAuth({ status: 'loading' }));
-    const { container } = render(<App />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
 
     expect(container.querySelector('.app-container')?.classList.contains('app-locked')).toBe(true);
     expect(screen.getByText(/Checking if you're logged in/)).toBeTruthy();
@@ -96,7 +97,7 @@ describe('App with a different useAuth', () => {
     useAuthMock.mockReturnValue(
       fakeAuth({ status: 'signed-in', user: { did: 'did:plc:real', handle: 'real.bsky.social' } })
     );
-    render(<App />);
+    render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
 
     expect(screen.getByText('@real.bsky.social')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
