@@ -1,4 +1,5 @@
 import { createAppView, withFollowCache } from '../lib/atproto/appview.js';
+import { createRecordFetcher } from '../lib/atproto/records.js';
 import { openResultsDatabase } from '../lib/db/index.js';
 import { filePuzzleSource } from '../lib/puzzles/today.js';
 import { createApp } from './app.js';
@@ -12,6 +13,7 @@ const server = createApp({
   publicUrl: config.publicUrl,
   database,
   appView,
+  records: createRecordFetcher(),
   puzzles: filePuzzleSource(config.puzzlesDir),
 }).listen(config.port, () => {
   console.log(`API listening on http://localhost:${config.port}`);
