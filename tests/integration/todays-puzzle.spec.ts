@@ -19,9 +19,9 @@ test.describe('loading today\'s puzzle (#35)', () => {
     });
 
     await page.goto('/');
-    await logInIfAsked(page);
     await expect(page.getByText(/Loading today's puzzle/)).toBeVisible();
     release();
+    await logInIfAsked(page);
 
     await expect(cell(page, 0, 0)).toBeVisible();
     await expect(page.getByText('Clue served by the API').first()).toBeVisible();
@@ -51,8 +51,6 @@ test.describe('loading today\'s puzzle (#35)', () => {
 });
 
 test.describe('saved progress follows the served puzzle (#35, #29)', () => {
-  test.fail(() => true, 'Needs #35, and saved progress (#29, PR #65) on the story branch');
-
   test('a reload restores progress saved under the served puzzle\'s date', async ({ page }) => {
     const puzzle = { ...servedPuzzle(), date: '2026-11-27' };
     await page.route('**/api/puzzle/today*', (route) => route.fulfill({ json: puzzle }));
@@ -65,6 +63,8 @@ test.describe('saved progress follows the served puzzle (#35, #29)', () => {
     await page.reload();
     await logInIfAsked(page);
     await expect(letterAt(page, 1, 0)).toHaveText(answer(1, 0));
-    expect(await page.evaluate(() => Object.keys(localStorage))).toContain('bsky-xword:progress:2026-11-27');
+    // progressKey adds the player's DID after the date.
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    expect(keys.some((k) => k.startsWith('bsky-xword:progress:2026-11-27:'))).toBe(true);
   });
 });

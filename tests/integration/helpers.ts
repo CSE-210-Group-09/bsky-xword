@@ -50,6 +50,10 @@ export async function startFreshPuzzle(page: Page) {
 
 export async function logInIfAsked(page: Page) {
   const gate = page.getByRole('dialog', { name: 'Log in to play' });
+  // The gate only appears once today's puzzle has loaded, so wait until the page
+  // settles on the gate, the grid, or a "no puzzle" / error message before checking.
+  const settled = page.getByText(/No puzzle today|Couldn't load today's puzzle/);
+  await expect(gate.or(cell(page, 0, 0)).or(settled).first()).toBeVisible();
   if (await gate.isVisible()) {
     await page.getByLabel('Bluesky handle').fill('tester.bsky.social');
     await page.getByRole('button', { name: 'Log in with Bluesky' }).click();
