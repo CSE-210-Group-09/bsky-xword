@@ -31,6 +31,21 @@ export function loadPending(did: string, date: string, storage = browserStorage(
   }
 }
 
+/** Remove results left pending for any other date (they can't be published any more). */
+export function clearStalePending(date: string, storage = browserStorage()): void {
+  try {
+    if (!storage) return;
+    const stale: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(KEY_PREFIX) && !key.startsWith(`${KEY_PREFIX}${date}:`)) stale.push(key);
+    }
+    stale.forEach((key) => storage.removeItem(key));
+  } catch {
+    // A few stale entries are harmless.
+  }
+}
+
 /** Forget the pending result once the server has indexed it. */
 export function clearPending(did: string, date: string, storage = browserStorage()): void {
   try {

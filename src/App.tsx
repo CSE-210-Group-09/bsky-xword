@@ -111,10 +111,9 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
     const local = loadProgress(puzzle, user.did);
     if (!repoResult) return local;
     // Finished on another device (#41): the first completion is final (ADR 0008), so its
-    // time wins. Keep this browser's own finished grid if it has one.
-    return local?.completed
-      ? { ...local, finalSeconds: repoResult.timeSeconds }
-      : finishedFromRecord(puzzle, user.did, repoResult);
+    // time and counts win, in the header too. Keep this browser's own finished grid if it has one.
+    const fromRecord = finishedFromRecord(puzzle, user.did, repoResult);
+    return local?.completed ? { ...fromRecord, grid: local.grid, revealed: local.revealed } : fromRecord;
   });
 
   const [showModal, setShowModal] = useState(false);
@@ -185,9 +184,9 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
       checkCount: crossword.checkCount,
       completed: crossword.isCompleted,
       finalSeconds: userFirstScore,
-    });
+    }, undefined, { fromRepo: repoResult !== null });
   }, [
-    user, puzzle.date, crossword.grid, crossword.revealed, crossword.incorrect, timer.elapsedSeconds,
+    user, repoResult, puzzle.date, crossword.grid, crossword.revealed, crossword.incorrect, timer.elapsedSeconds,
     timer.penaltySeconds, crossword.revealCount, crossword.checkCount, crossword.isCompleted, userFirstScore,
   ]);
 

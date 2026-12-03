@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { oauthResultRepo, publishResult, type ResultRepo } from '../lib/atproto/publish';
-import { clearPending, loadPending, savePending } from '../lib/atproto/pendingPublish';
+import { clearPending, clearStalePending, loadPending, savePending } from '../lib/atproto/pendingPublish';
 import { RESULT_COLLECTION, type ResultRecord } from '../lib/atproto/result';
 
 export type PublishStatus = 'idle' | 'publishing' | 'published' | 'failed';
@@ -65,10 +65,12 @@ export function usePublishResult(
     if (pending) void run(pending);
   }, [did, date, run]);
 
-  // A result that didn't get through on an earlier visit is retried on load.
+  // A result that didn't get through on an earlier visit is retried on load;
+  // ones left from earlier days are dropped.
   useEffect(() => {
+    clearStalePending(date);
     retry();
-  }, [retry]);
+  }, [date, retry]);
 
   return { status, publish, retry };
 }
