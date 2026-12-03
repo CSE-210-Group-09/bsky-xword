@@ -7,6 +7,7 @@ import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
 import { REVEAL_PENALTY_SECONDS } from '../hooks/useTimer';
 import { memoryResultRepo } from '../lib/atproto/publish';
 import { RESULT_COLLECTION } from '../lib/atproto/result';
+import { PROGRESS_VERSION } from '../lib/puzzles/progress';
 
 const whiteCells = EASY_PUZZLE.solution.flatMap((line, row) =>
   line.flatMap((letter, col) => (letter === '#' ? [] : [{ row, col }])),
@@ -225,4 +226,28 @@ describe('publishing the result (#41)', () => {
     expect((screen.getByRole('button', { name: 'Reveal square' }) as HTMLButtonElement).disabled).toBe(true);
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it("uses the repo's time everywhere when this browser saved a different finish", async () => {
+    // This browser finished at 120s, but the account's record (the first completion) says 95s.
+    const grid = EASY_PUZZLE.solution.map((line) => line.map((cell) => (cell === '#' ? '' : cell)));
+    const marks = grid.map((line) => line.map(() => false));
+    const key = `bsky-xword:progress:${EASY_PUZZLE.date}:${did}`;
+    localStorage.setItem(key, JSON.stringify({
+      version: PROGRESS_VERSION, date: EASY_PUZZLE.date, did, grid, revealed: marks, incorrect: marks,
+      elapsedSeconds: 110, penaltySeconds: 10, revealCount: 1, checkCount: 0, completed: true, finalSeconds: 120,
+    }));
+    const repo = memoryResultRepo();
+    await repo.createRecord(did, {
+      $type: RESULT_COLLECTION, puzzleId: EASY_PUZZLE.id, puzzleDate: EASY_PUZZLE.date,
+      timeSeconds: 95, revealCount: 0, checkCount: 1, completedAt: '2026-11-18T19:20:30.123Z',
+    });
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} repo={repo} fetcher={ok()} />);
+    await logIn();
+    await settle();
+
+    expect(container.querySelector('.timer-box')?.textContent).toContain('1:35');
+    // Saved too, so the page still shows 95s if the repo can't be reached on a later visit.
+    expect(JSON.parse(localStorage.getItem(key)!).finalSeconds).toBe(95);
+  });
 });
+

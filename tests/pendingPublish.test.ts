@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearPending, loadPending, savePending } from '../lib/atproto/pendingPublish';
+import { clearPending, clearStalePending, loadPending, savePending } from '../lib/atproto/pendingPublish';
 import { RESULT_COLLECTION, type ResultRecord } from '../lib/atproto/result';
 
 const DID = 'did:plc:tester';
@@ -39,5 +39,18 @@ describe('pending publish', () => {
     expect(() => savePending(DID, record, null)).not.toThrow();
     expect(loadPending(DID, '2026-11-18', null)).toBeNull();
     expect(() => clearPending(DID, '2026-11-18', null)).not.toThrow();
+  });
+
+  it('clears results left pending for other dates, and leaves other keys alone', () => {
+    savePending(DID, record, localStorage);
+    savePending(DID, { ...record, puzzleDate: '2026-11-19' }, localStorage);
+    localStorage.setItem('unrelated', 'x');
+
+    clearStalePending('2026-11-19', localStorage);
+
+    expect(loadPending(DID, '2026-11-18', localStorage)).toBeNull();
+    expect(loadPending(DID, '2026-11-19', localStorage)).not.toBeNull();
+    expect(localStorage.getItem('unrelated')).toBe('x');
+    localStorage.clear();
   });
 });

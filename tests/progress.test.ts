@@ -149,6 +149,15 @@ describe('saved progress (#29)', () => {
     expect(loadProgress(EASY_PUZZLE, DID, storage)?.finalSeconds).toBe(95);
   });
 
+  it('lets a save built from the account\'s result record replace a different finish', () => {
+    // The record in the player's repo is the first completion (#41), so it wins over this browser's.
+    const storage = memoryStorage();
+    saveProgress({ ...saved, completed: true, finalSeconds: 120 }, storage);
+    saveProgress({ ...saved, completed: true, finalSeconds: 95 }, storage, { fromRepo: true });
+
+    expect(loadProgress(EASY_PUZZLE, DID, storage)?.finalSeconds).toBe(95);
+  });
+
   it('replaces a corrupt save instead of giving up on saving', () => {
     const storage = memoryStorage({ [progressKey(EASY_PUZZLE.date, DID)]: '{not json' });
     saveProgress(saved, storage);
