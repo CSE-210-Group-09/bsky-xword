@@ -120,6 +120,7 @@ function Game({ user, locked, onLogout }: GameProps) {
       <Header
         secondsElapsed={timer.displayedSeconds}
         recentPenalty={timer.recentPenalty}
+        penaltyCount={timer.penaltyCount}
         user={user}
         onLogout={onLogout}
       />
