@@ -1,10 +1,14 @@
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import path from 'node:path';
-import type { ApiError, HealthResponse } from '../types/api.js';
+import type { ApiError, HealthResponse, IndexResultResponse, PuzzleResponse } from '../types/api.js';
 import { AppViewError, type AppView } from '../lib/atproto/appview.js';
+import { parseResultUri, RecordFetchError, type RecordFetcher } from '../lib/atproto/records.js';
+import { validateResultRecord } from '../lib/atproto/result.js';
 import type { ResultsDatabase } from '../lib/db/index.js';
+import { RESULT_COLLECTION } from '../types/atproto.js';
 import { isPuzzleDate } from '../lib/puzzles/parse.js';
+import { pacificDate, PuzzleUnavailableError, type PuzzleSource } from '../lib/puzzles/today.js';
 import { buildLeaderboard } from './leaderboard.js';
 
 // did:plc:… or did:web:… (W3C DID syntax, bounded so junk never reaches the AppView).
@@ -21,16 +25,38 @@ export interface AppOptions {
   database?: ResultsDatabase;
   /** Bluesky AppView for follow lists and profiles. */
   appView?: AppView;
+  /** Reads result records from players' PDSes; POST /api/results returns 503 without it. */
+  records?: RecordFetcher;
+  /** Supplies daily puzzles; GET /api/puzzle/today returns 404 when omitted. */
+  puzzles?: PuzzleSource;
+  /** Clock for "today"; injectable so tests can pin the time. */
+  now?: () => Date;
 }
 
 export function createApp({
-  production = false, staticDir = path.resolve('dist'), database, appView,
+  production = false, staticDir = path.resolve('dist'), database, appView, records, puzzles, now = () => new Date(),
 }: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true } satisfies HealthResponse);
+  });
+  app.get('/api/puzzle/today', async (req, res, next) => {
+    // ?date= lets developers load another day's file; production always uses today.
+    const override = production ? undefined : req.query.date;
+    if (override !== undefined && (typeof override !== 'string' || !isPuzzleDate(override))) {
+      return sendError(res, 400, 'INVALID_DATE', 'date must be a real YYYY-MM-DD date');
+    }
+    const date = override ?? pacificDate(now());
+    try {
+      if (!puzzles) throw new PuzzleUnavailableError('missing', date);
+      res.json(await puzzles.getPuzzleForDate(date) satisfies PuzzleResponse);
+    } catch (error) {
+      if (!(error instanceof PuzzleUnavailableError)) return next(error);
+      if (error.reason === 'invalid') console.error(`Invalid puzzle file for ${date}:`, error.cause);
+      sendError(res, 404, 'PUZZLE_NOT_FOUND', `No puzzle is available for ${date}`);
+    }
   });
   app.get('/api/leaderboard', async (req, res, next) => {
     const { did, date } = req.query;
@@ -49,6 +75,44 @@ export function createApp({
       if (error.status === 400) return sendError(res, 404, 'ACCOUNT_NOT_FOUND', 'No Bluesky account found for that DID');
       console.error('Leaderboard AppView request failed:', error);
       sendError(res, 502, 'UPSTREAM_ERROR', 'Could not load follows from Bluesky');
+    }
+  });
+  app.post('/api/results', async (req, res, next) => {
+    const uri = req.body?.uri;
+    const parsed = typeof uri === 'string' ? parseResultUri(uri) : null;
+    if (!parsed) {
+      return sendError(res, 400, 'INVALID_URI',
+        `uri must look like at://<did>/${RESULT_COLLECTION}/<YYYY-MM-DD>`);
+    }
+    if (!database || !records || !puzzles) return sendError(res, 503, 'UNAVAILABLE', 'Results are not configured');
+    try {
+      // The record comes from the player's own repo, so only they could have written it.
+      const fetched = await records.getResultRecord(parsed);
+      const validation = validateResultRecord(fetched.value);
+      if (!validation.success) {
+        return sendError(res, 422, 'INVALID_RECORD', validation.errors.join('; '));
+      }
+      const record = validation.value;
+      if (record.puzzleDate !== parsed.rkey) {
+        return sendError(res, 422, 'INVALID_RECORD', 'puzzleDate must match the record key');
+      }
+      const puzzle = await puzzles.getPuzzleForDate(record.puzzleDate);
+      if (puzzle.id !== record.puzzleId) {
+        return sendError(res, 422, 'UNKNOWN_PUZZLE', `puzzleId does not match the puzzle for ${record.puzzleDate}`);
+      }
+      const { puzzleDate, puzzleId, timeSeconds, revealCount, checkCount, completedAt } = record;
+      res.json(database.upsertResult({
+        did: parsed.did, puzzleDate, puzzleId, timeSeconds, revealCount, checkCount, completedAt,
+        uri: uri as string, cid: fetched.cid,
+      }) satisfies IndexResultResponse);
+    } catch (error) {
+      if (error instanceof PuzzleUnavailableError && error.reason === 'missing') {
+        return sendError(res, 422, 'UNKNOWN_PUZZLE', `No puzzle exists for the record's puzzleDate`);
+      }
+      if (!(error instanceof RecordFetchError)) return next(error);
+      if (error.kind === 'not-found') return sendError(res, 404, 'RECORD_NOT_FOUND', error.message);
+      console.error('Result record fetch failed:', error);
+      sendError(res, 502, 'UPSTREAM_ERROR', 'Could not read the record from the PDS');
     }
   });
   app.use('/api', (_req, res) => {
