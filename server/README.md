@@ -17,3 +17,22 @@ with an appropriate HTTP status. Internal error details are never returned.
 
 Run `npm run test:server` for configuration, health, static routing, and error
 checks. CI's `npm run build` also compiles the server after #21 is merged.
+
+## POST /api/results
+
+Body: `{ "uri": "at://<did>/io.github.cse-210-group-09.xword.result/<YYYY-MM-DD>" }`.
+The server resolves the DID (`did:plc` via plc.directory, `did:web` via
+`.well-known/did.json`), reads the record from the player's PDS, validates it, checks
+that `puzzleDate` equals the record key and `puzzleId` matches that day's puzzle,
+then upserts it into the index and returns the indexed entry. Posting the same URI again
+refreshes the row from the repo. PDS URLs must be public `https` hosts.
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `INVALID_URI` | not an `at://` URI for this collection with a date key |
+| 404 | `RECORD_NOT_FOUND` | DID, or record in the repo, does not exist |
+| 422 | `INVALID_RECORD` / `UNKNOWN_PUZZLE` | fails validation, date mismatch, no puzzle for that date, or wrong `puzzleId` |
+| 502 | `UPSTREAM_ERROR` | DID host or PDS unreachable or returned an error |
+| 503 | `UNAVAILABLE` | database, record fetcher or puzzle source not configured |
+
+`npm run test:server` covers each path with a mocked DID resolver and PDS.
