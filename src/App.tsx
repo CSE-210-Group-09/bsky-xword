@@ -1,12 +1,17 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import type { AuthUser, Clue, Direction, Friend, Puzzle, Tab } from '../types';
 import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
-import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress } from '../lib/puzzles/progress';
+import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress, type SavedProgress } from '../lib/puzzles/progress';
+import { emptyMarks } from '../lib/puzzles/grid';
+import type { ResultRecord } from '../lib/atproto/result';
 import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
+import { buildResultRecord, type ResultRepo } from '../lib/atproto/publish';
 import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { useCrossword } from '../hooks/useCrossword';
 import { useTimer } from '../hooks/useTimer';
 import { useAuth } from '../hooks/useAuth';
+import { usePublishResult, type Fetcher } from '../hooks/usePublishResult';
+import { useRepoResult } from '../hooks/useRepoResult';
 import { Header } from '../components/layout/Header';
 import { LoginGate } from '../components/layout/LoginGate';
 import { CurrentClueBar } from '../components/crossword/CurrentClueBar';
@@ -41,15 +46,43 @@ export default function App() {
   return <PlayPuzzle puzzle={today.puzzle} />;
 }
 
+interface PlayPuzzleProps {
+  puzzle: Puzzle;
+  /** Where results are read and written (#41); tests pass fakes, the app uses the defaults. */
+  repo?: ResultRepo;
+  fetcher?: Fetcher;
+}
+
 /** A loaded puzzle behind the login gate (#32). */
-export function PlayPuzzle({ puzzle }: { puzzle: Puzzle }) {
+export function PlayPuzzle({ puzzle, repo, fetcher }: PlayPuzzleProps) {
   const auth = useAuth();
   const locked = auth.status !== 'signed-in';
+  // A result already in the player's repo, e.g. from another device (#41)
+  const repoResult = useRepoResult(auth.user?.did, puzzle.date, repo);
+
+  if (auth.user && repoResult === undefined) {
+    return (
+      <div className="app-container">
+        <div className="puzzle-status" role="status">
+          <p>Checking for today's result...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       {/* key resets the grid and timer so the next account doesn't inherit them */}
-      <Game key={auth.user?.did ?? 'signed-out'} puzzle={puzzle} user={auth.user} locked={locked} onLogout={auth.logout} />
+      <Game
+        key={auth.user?.did ?? 'signed-out'}
+        puzzle={puzzle}
+        user={auth.user}
+        locked={locked}
+        onLogout={auth.logout}
+        repoResult={repoResult ?? null}
+        repo={repo}
+        fetcher={fetcher}
+      />
       {locked && <LoginGate status={auth.status} onLogin={auth.login} error={auth.error} />}
     </>
   );
@@ -60,10 +93,14 @@ interface GameProps {
   user?: AuthUser;
   locked: boolean;
   onLogout: () => void;
+  /** Today's result already in the player's repo, or null when there is none. */
+  repoResult: ResultRecord | null;
+  repo?: ResultRepo;
+  fetcher?: Fetcher;
 }
 
 /** One play of a puzzle. Rendered only once the puzzle has loaded. */
-function Game({ puzzle, user, locked, onLogout }: GameProps) {
+function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: GameProps) {
 
   // The player's saved progress for today's puzzle (ADR 0013), read once before the first
   // render so the grid and timer start where they left off. Nothing is loaded behind the
@@ -71,7 +108,13 @@ function Game({ puzzle, user, locked, onLogout }: GameProps) {
   const [saved] = useState(() => {
     if (!user) return null;
     clearStaleProgress(puzzle.date);
-    return loadProgress(puzzle, user.did);
+    const local = loadProgress(puzzle, user.did);
+    if (!repoResult) return local;
+    // Finished on another device (#41): the first completion is final (ADR 0008), so its
+    // time wins. Keep this browser's own finished grid if it has one.
+    return local?.completed
+      ? { ...local, finalSeconds: repoResult.timeSeconds }
+      : finishedFromRecord(puzzle, user.did, repoResult);
   });
 
   const [showModal, setShowModal] = useState(false);
@@ -107,6 +150,23 @@ function Game({ puzzle, user, locked, onLogout }: GameProps) {
     onPenalty: timer.addPenalty,
     initial: saved ?? undefined,
   });
+
+  const publisher = usePublishResult(user?.did, puzzle.date, repo, fetcher);
+
+  // Publish the first completion once (#41, ADR 0008). This is an effect rather than part of
+  // handleComplete so the counts include a reveal that finished the puzzle. A completion
+  // restored from storage isn't published again here; usePublishResult retries anything
+  // still pending.
+  const publishStarted = useRef(saved?.completed ?? false);
+  useEffect(() => {
+    if (!crossword.isCompleted || userFirstScore === null || publishStarted.current) return;
+    publishStarted.current = true;
+    publisher.publish(buildResultRecord(puzzle, {
+      timeSeconds: userFirstScore,
+      revealCount: crossword.revealCount,
+      checkCount: crossword.checkCount,
+    }));
+  }, [crossword.isCompleted, userFirstScore, crossword.revealCount, crossword.checkCount, puzzle, publisher.publish]);
 
   // Save on every change, including each timer tick (about 10-20 µs a write, ADR 0013).
   // Nothing is saved behind the login gate.
@@ -200,6 +260,20 @@ function Game({ puzzle, user, locked, onLogout }: GameProps) {
               </button>
             )}
           </div>
+
+          {/* Publish status (#41), kept small so it doesn't distract from the puzzle */}
+          {publisher.status === 'publishing' && (
+            <p className="publish-status" role="status">Publishing your result…</p>
+          )}
+          {publisher.status === 'published' && (
+            <p className="publish-status" role="status">Result published ✓</p>
+          )}
+          {publisher.status === 'failed' && (
+            <p className="publish-status publish-failed" role="alert">
+              Couldn't publish your result.{' '}
+              <button className="btn btn-secondary btn-small" onClick={publisher.retry}>Retry</button>
+            </p>
+          )}
         </div>
 
         {/* Side Panel with Tabs (Clues & Friends Leaderboard) */}
@@ -251,4 +325,22 @@ function Game({ puzzle, user, locked, onLogout }: GameProps) {
       )}
     </div>
   );
+}
+
+/** A finished puzzle rebuilt from the player's result record, for a device with nothing saved. */
+function finishedFromRecord(puzzle: Puzzle, did: string, record: ResultRecord): SavedProgress {
+  return {
+    version: PROGRESS_VERSION,
+    date: puzzle.date,
+    did,
+    grid: puzzle.solution.map((row) => row.map((cell) => (cell === '#' ? '' : cell))),
+    revealed: emptyMarks(puzzle.size),
+    incorrect: emptyMarks(puzzle.size),
+    elapsedSeconds: record.timeSeconds,
+    penaltySeconds: 0,
+    revealCount: record.revealCount,
+    checkCount: record.checkCount,
+    completed: true,
+    finalSeconds: record.timeSeconds,
+  };
 }

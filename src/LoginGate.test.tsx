@@ -93,13 +93,14 @@ describe('App with a different useAuth', () => {
     expect(screen.getByText(/Checking if you're logged in/)).toBeTruthy();
   });
 
-  it('shows whoever the hook says is signed in', () => {
+  it('shows whoever the hook says is signed in', async () => {
     useAuthMock.mockReturnValue(
       fakeAuth({ status: 'signed-in', user: { did: 'did:plc:real', handle: 'real.bsky.social' } })
     );
     render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
 
-    expect(screen.getByText('@real.bsky.social')).toBeTruthy();
+    // The game appears once the check for today's result in the repo (#41) finishes.
+    expect(await screen.findByText('@real.bsky.social')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
