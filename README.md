@@ -88,7 +88,7 @@ bsky-xword/
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://127.0.0.1:3000 (Bluesky login needs the IP; see docs/oauth.md)
 ```
 
 Other scripts:
@@ -99,7 +99,7 @@ npm run build      # typecheck + production build
 npm run preview    # serve the production build
 ```
 
-Use dedicated Bluesky test accounts, not personal accounts, when testing login and result publishing.
+Use dedicated Bluesky test accounts, not personal accounts, when testing login and result publishing. To work without an account, run `VITE_AUTH_MODE=mock npm run dev`. Login setup, including production, is in [`docs/oauth.md`](docs/oauth.md).
 
 ---
 

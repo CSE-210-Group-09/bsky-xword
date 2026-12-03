@@ -131,6 +131,24 @@ describe('saved progress (#29)', () => {
     expect(loadProgress(EASY_PUZZLE, DID, storage)?.elapsedSeconds).toBe(60);
   });
 
+  it('keeps the first completion when another tab finishes later', () => {
+    // Two tabs load the unfinished puzzle; A finishes at 95s, then B at 120s (#66 review).
+    const storage = memoryStorage();
+    const first = { ...saved, completed: true, finalSeconds: 95 };
+    saveProgress(first, storage);
+    saveProgress({ ...saved, completed: true, finalSeconds: 120, elapsedSeconds: 110 }, storage);
+
+    expect(loadProgress(EASY_PUZZLE, DID, storage)).toEqual(first);
+  });
+
+  it('fills in the frozen score of a finished save that has none yet', () => {
+    const storage = memoryStorage();
+    saveProgress({ ...saved, completed: true, finalSeconds: null }, storage);
+    saveProgress({ ...saved, completed: true, finalSeconds: 95 }, storage);
+
+    expect(loadProgress(EASY_PUZZLE, DID, storage)?.finalSeconds).toBe(95);
+  });
+
   it('replaces a corrupt save instead of giving up on saving', () => {
     const storage = memoryStorage({ [progressKey(EASY_PUZZLE.date, DID)]: '{not json' });
     saveProgress(saved, storage);
