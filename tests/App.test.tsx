@@ -14,6 +14,7 @@ beforeEach(() => { vi.useFakeTimers(); });
 
 /** Get past the login gate (#32), as a player would. */
 async function logIn(handle = 'tester.bsky.social') {
+  await act(async () => {}); // let the auth check on mount finish (#37)
   fireEvent.change(screen.getByLabelText('Bluesky handle'), { target: { value: handle } });
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in with Bluesky' }));
