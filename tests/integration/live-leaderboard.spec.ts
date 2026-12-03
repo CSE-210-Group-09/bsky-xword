@@ -1,6 +1,5 @@
 // Story #70: see how your friends did on a live leaderboard (#43).
-// Written before the story's code (ADR 0012). The panel wording comes from #68;
-// the task's PR deletes the marker once #43 (and #68) are on this branch.
+// Written before the story's code (ADR 0012). The panel wording comes from #68.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, startFreshPuzzle, typeAt, whiteCells } from './helpers';
 
@@ -19,7 +18,6 @@ async function finishPuzzle(page: Page) {
 }
 
 test.describe('live leaderboard (#43)', () => {
-  test.fail(() => true, 'Written before #43 (and #68); its PR deletes this line');
 
   test('after finishing, the leaderboard shows the API entries for the player and today', async ({ page }) => {
     const requests: URL[] = [];

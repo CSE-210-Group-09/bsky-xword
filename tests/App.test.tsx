@@ -1,8 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
-import { CURRENT_USER, INITIAL_FRIENDS } from '../lib/atproto/mockFriends';
-import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
 import { REVEAL_PENALTY_SECONDS } from '../hooks/useTimer';
 
@@ -22,10 +20,12 @@ async function logIn(handle = 'tester.bsky.social') {
     fireEvent.click(screen.getByRole('button', { name: 'Log in with Bluesky' }));
   });
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('finishing the puzzle with a reveal (#27)', () => {
-  it('counts the final reveal penalty in the timer, the frozen score and the rank', async () => {
+  it('counts the final reveal penalty in the timer, the frozen score and the shared time', async () => {
+    // No server in unit tests: the leaderboard fetch fails, which doesn't affect the score.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 502 })));
     const { container } = render(<App />);
     await logIn();
     const [last, ...rest] = [...whiteCells].reverse();
@@ -42,11 +42,7 @@ describe('finishing the puzzle with a reveal (#27)', () => {
     expect(container.querySelector('.timer-box')?.textContent).toContain(shown);
     expect(container.querySelector('.stat-value')?.textContent).toContain(shown);
 
-    act(() => { fireEvent.click(screen.getByRole('button', { name: /View.*Leaderboard/i })); });
-    const expectedRank = getCurrentUserRank(
-      rankLeaderboard([...INITIAL_FRIENDS, { ...CURRENT_USER, timeSeconds: total }]),
-    );
-    expect(container.querySelector('.is-current-user .user-time-pill')?.textContent).toBe(shown);
-    expect(container.querySelector('.tab-pill')?.textContent).toBe(`#${expectedRank}`);
+    const share = screen.getByRole('link', { name: 'Share to Bluesky' }).getAttribute('href') ?? '';
+    expect(decodeURIComponent(share)).toContain(shown);
   });
 });

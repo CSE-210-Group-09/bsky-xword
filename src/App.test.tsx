@@ -5,6 +5,7 @@ import App from './App';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 /** Lets the auth check on mount finish, as it does in the browser (it is asynchronous). */
@@ -101,16 +102,29 @@ describe('friends leaderboard', () => {
     expect(leaderboardTab().textContent).not.toContain('#');
   });
 
-  it('shows only the solvers once you finish', () => {
+  it('fetches the leaderboard once you finish and shows the API entries and your rank', async () => {
+    const fetchMock = vi.fn(async (_url: string) => Response.json({
+      date: '2026-11-18',
+      entries: [
+        { did: 'did:plc:alice', handle: 'alice.bsky.social', timeSeconds: 38, rank: 1, isCurrentUser: false },
+        { did: 'did:plc:mock-tester.bsky.social', handle: 'tester.bsky.social', timeSeconds: 45, rank: 2, isCurrentUser: true },
+      ],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Quick Fill/ }));
+    await logIn();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Quick Fill/ }));
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Grid' }));
-    fireEvent.click(leaderboardTab());
+    await act(async () => {
+      fireEvent.click(leaderboardTab());
+    });
 
     expect(leaderboardTab().textContent).toContain('#2');
     expect(screen.getByText('@alice.bsky.social')).toBeTruthy();
-    // elena hasn't solved, so she shouldn't be listed at all
-    expect(screen.queryByText('@elena.bsky.social')).toBeNull();
-    expect(screen.queryByText(/not played/i)).toBeNull();
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('did=did%3Aplc%3Amock-tester.bsky.social');
   });
 });

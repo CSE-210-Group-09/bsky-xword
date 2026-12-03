@@ -1,17 +1,16 @@
-import { useState, useMemo } from 'react';
-import type { AuthUser, Clue, Direction, Friend, Tab } from '../types';
+import { useState } from 'react';
+import type { AuthUser, Clue, Direction, Tab } from '../types';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
-import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
-import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { useCrossword } from '../hooks/useCrossword';
 import { useTimer } from '../hooks/useTimer';
 import { useAuth } from '../hooks/useAuth';
+import { useLeaderboard } from '../hooks/useLeaderboard';
 import { Header } from '../components/layout/Header';
 import { LoginGate } from '../components/layout/LoginGate';
 import { CurrentClueBar } from '../components/crossword/CurrentClueBar';
 import { Grid } from '../components/crossword/Grid';
 import { CluesPanel } from '../components/crossword/CluesPanel';
-import { LeaderboardPanel } from '../components/leaderboard/LeaderboardPanel';
+import { LeaderboardPanel, type LeaderboardStatus } from '../components/leaderboard/LeaderboardPanel';
 import { CompletionModal } from '../components/modals/CompletionModal';
 
 export default function App() {
@@ -70,12 +69,19 @@ function Game({ user, locked, onLogout }: GameProps) {
     crossword.selectClue(clue, dir);
   };
   
-  // Mock leaderboard in the same shape as the API, until #43 fetches the real one
-  const leaderboard = useMemo(() => {
-    const userEntry: Friend = { ...CURRENT_USER, timeSeconds: userFirstScore };
-    return rankLeaderboard([...INITIAL_FRIENDS, userEntry]);
-  }, [userFirstScore]);
-  const currentUserRank = getCurrentUserRank(leaderboard);
+  // Friend times stay hidden until the player finishes (ADR 0009), so fetch only then.
+  // For now that is right after completion; #41 will wait until the result record is posted.
+  const solved = userFirstScore !== null;
+  const leaderboard = useLeaderboard({ did: user?.did, date: puzzle.date, enabled: solved });
+  const leaderboardStatus: LeaderboardStatus =
+    leaderboard.status === 'ready' || leaderboard.status === 'error' ? leaderboard.status : 'loading';
+
+  // Fetch again whenever the tab opens, so friends who finished since show up.
+  // Skip it while a fetch is already running (e.g. right after completion).
+  const openLeaderboard = () => {
+    setActiveTab('leaderboard');
+    if (leaderboard.status === 'ready' || leaderboard.status === 'error') leaderboard.refresh();
+  };
 
   return (
     <div className={`app-container ${locked ? 'app-locked' : ''}`} inert={locked}>
@@ -146,10 +152,10 @@ function Game({ user, locked, onLogout }: GameProps) {
             </button>
             <button
               className={`tab-btn ${activeTab === 'leaderboard' ? 'active' : ''}`}
-              onClick={() => setActiveTab('leaderboard')}
+              onClick={openLeaderboard}
             >
               👥 Friends Leaderboard
-              {currentUserRank !== null && <span className="tab-pill">#{currentUserRank}</span>}
+              {leaderboard.rank !== null && <span className="tab-pill">#{leaderboard.rank}</span>}
             </button>
           </div>
 
@@ -163,7 +169,12 @@ function Game({ user, locked, onLogout }: GameProps) {
               />
             )}
             {activeTab === 'leaderboard' && (
-              <LeaderboardPanel solved={userFirstScore !== null} status="ready" entries={leaderboard} />
+              <LeaderboardPanel
+                solved={solved}
+                status={leaderboardStatus}
+                entries={leaderboard.entries}
+                onRetry={leaderboard.refresh}
+              />
             )}
           </div>
         </div>
@@ -173,11 +184,12 @@ function Game({ user, locked, onLogout }: GameProps) {
         <CompletionModal
           puzzleDate={puzzle.date}
           secondsElapsed={timer.secondsElapsed}
-          currentUserRank={currentUserRank}
-          ranked={leaderboard}
+          currentUserRank={leaderboard.rank}
+          status={leaderboardStatus}
+          ranked={leaderboard.entries}
           onViewLeaderboard={() => {
             setShowModal(false);
-            setActiveTab('leaderboard');
+            openLeaderboard();
           }}
           onClose={() => setShowModal(false)}
         />
