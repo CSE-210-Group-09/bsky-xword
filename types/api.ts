@@ -29,3 +29,22 @@ export interface LeaderboardResponse {
 }
 /** GET /api/puzzle/today. Includes the solution: answers are checked client-side (ADR 0006). */
 export type PuzzleResponse = Puzzle;
+
+/** POST /api/results body: the AT URI of a result record the client has published. */
+export interface IndexResultRequest {
+  uri: string;
+}
+
+/** POST /api/results: the entry now in the index (same URI posted again returns the same entry). */
+export interface IndexResultResponse {
+  did: string;
+  puzzleDate: string;
+  puzzleId: string;
+  timeSeconds: number;
+  revealCount: number;
+  checkCount: number;
+  completedAt: string;
+  uri: string;
+  cid: string;
+  indexedAt: string;
+}
