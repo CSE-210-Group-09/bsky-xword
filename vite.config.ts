@@ -7,6 +7,9 @@ export default defineConfig(({ mode }) => {
   base: '/',
   plugins: [react()],
   server: {
+    // Real OAuth in development needs an IP origin (ADR 0011); the mock mode used
+    // by the Playwright tests keeps localhost.
+    host: env.VITE_AUTH_MODE === 'mock' ? 'localhost' : '127.0.0.1',
     port: 3000,
     open: false,
     strictPort: true,

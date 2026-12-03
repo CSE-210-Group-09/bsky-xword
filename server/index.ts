@@ -10,6 +10,7 @@ const database = openResultsDatabase(config.dbPath);
 const appView = withFollowCache(createAppView({ baseUrl: config.appViewUrl }));
 const server = createApp({
   production: config.production,
+  publicUrl: config.publicUrl,
   database,
   appView,
   records: createRecordFetcher(),

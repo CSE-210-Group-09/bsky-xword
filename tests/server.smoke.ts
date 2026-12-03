@@ -74,3 +74,26 @@ test('production serves SPA, health and JSON errors without leaking internals', 
     await rm(dir, { recursive: true });
   }
 });
+
+test('serves OAuth client metadata whose client_id is its own URL (ADR 0011)', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'xword-oauth-'));
+  await writeFile(path.join(dir, 'index.html'), '<h1>Mini crossword</h1>');
+  const server = createApp({ production: true, staticDir: dir, publicUrl: 'https://xword.example.test' }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert(address && typeof address !== 'string');
+  try {
+    const response = await fetch(`http://127.0.0.1:${address.port}/client-metadata.json`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type') ?? '', /application\/json/);
+    const metadata = await response.json();
+    assert.equal(metadata.client_id, 'https://xword.example.test/client-metadata.json');
+    assert.deepEqual(metadata.redirect_uris, ['https://xword.example.test/']);
+    assert.equal(metadata.scope, 'atproto repo:io.github.cse-210-group-09.xword.result?action=create');
+    assert.equal(metadata.token_endpoint_auth_method, 'none');
+    assert.equal(metadata.dpop_bound_access_tokens, true);
+  } finally {
+    server.close();
+    await rm(dir, { recursive: true });
+  }
+});

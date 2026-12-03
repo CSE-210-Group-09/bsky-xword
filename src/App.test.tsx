@@ -7,7 +7,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Lets the auth check on mount finish, as it does in the browser (it is asynchronous). */
+const settle = () => act(async () => {});
+
 async function logIn(handle = 'tester.bsky.social') {
+  await settle();
   fireEvent.change(screen.getByLabelText('Bluesky handle'), { target: { value: handle } });
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in with Bluesky' }));
@@ -39,8 +43,9 @@ describe('solver timer', () => {
 });
 
 describe('login gate', () => {
-  it('blurs the page and shows the popup when signed out', () => {
+  it('blurs the page and shows the popup when signed out', async () => {
     const { container } = render(<App />);
+    await settle();
 
     expect(page(container).classList.contains('app-locked')).toBe(true);
     expect(page(container).hasAttribute('inert')).toBe(true);
