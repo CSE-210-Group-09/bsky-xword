@@ -1,0 +1,23 @@
+{
+ "rows": 30000,
+ "bytes": 11051008,
+ "bytesPerRow": 368,
+ "insertMsPerRow": 0.0489,
+ "leaderboardQueryMs": {
+  "follows100": {
+   "p50": 0.302,
+   "p95": 0.675,
+   "max": 0.818
+  },
+  "follows1000": {
+   "p50": 2.161,
+   "p95": 2.323,
+   "max": 9.852
+  },
+  "follows5000": {
+   "p50": 5.242,
+   "p95": 5.784,
+   "max": 6.367
+  }
+ }
+}
