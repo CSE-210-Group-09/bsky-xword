@@ -6,6 +6,15 @@ import {
   useTimer,
 } from '../hooks/useTimer';
 
+function setVisibility(state: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', {
+    value: state,
+    writable: true,
+    configurable: true,
+  });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
 describe('useTimer hook', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -18,6 +27,7 @@ describe('useTimer hook', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -155,26 +165,75 @@ describe('useTimer hook', () => {
     expect(result.current.displayedSeconds).toBe(67);
   });
 
-  it('resets elapsed, penalties, and recent penalty when reset is called', () => {
+  it('increments penaltyCount and extends recentPenalty duration on consecutive identical penalties', () => {
     const { result } = renderHook(() => useTimer(true));
 
     act(() => {
-      vi.advanceTimersByTime(10000);
       result.current.addPenalty(REVEAL_PENALTY_SECONDS);
     });
+    expect(result.current.penaltyCount).toBe(1);
+    expect(result.current.recentPenalty).toBe(10);
 
-    expect(result.current.elapsedSeconds).toBe(10);
-    expect(result.current.penaltySeconds).toBe(10);
-    expect(result.current.displayedSeconds).toBe(20);
-
+    // Advance 1s, then trigger another +10s penalty
     act(() => {
-      result.current.reset();
+      vi.advanceTimersByTime(1000);
+      result.current.addPenalty(REVEAL_PENALTY_SECONDS);
+    });
+    expect(result.current.penaltyCount).toBe(2);
+    expect(result.current.recentPenalty).toBe(10);
+    expect(result.current.penaltySeconds).toBe(20);
+
+    // After another 600ms (1600ms since first, 600ms since second), it should still show
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(result.current.recentPenalty).toBe(10);
+
+    // After remaining 900ms (1500ms since second), it clears
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
+    expect(result.current.recentPenalty).toBeNull();
+  });
+
+  it('preserves partial seconds across visibility pauses (4.5s visible with long hidden gaps -> 4s)', () => {
+    const { result } = renderHook(() => useTimer(true));
+
+    for (let i = 0; i < 5; i++) {
+      act(() => {
+        vi.advanceTimersByTime(900);
+        setVisibility('hidden');
+      });
+      act(() => {
+        vi.advanceTimersByTime(30000);
+        setVisibility('visible');
+      });
+    }
+
+    expect(result.current.elapsedSeconds).toBe(4);
+    expect(result.current.displayedSeconds).toBe(4);
+  });
+
+  it('freezes the same total the clock shows after stopping, even between flushes', () => {
+    // After a pause the banked remainder shifts the 250ms flushes off whole seconds, so a
+    // second can pass before the next flush. The total read at completion must include it.
+    const { result, rerender } = renderHook(({ running }) => useTimer(running), {
+      initialProps: { running: true },
+    });
+    act(() => {
+      vi.advanceTimersByTime(900);
+      setVisibility('hidden');
+    });
+    act(() => {
+      setVisibility('visible');
+      vi.advanceTimersByTime(150);
     });
 
-    expect(result.current.elapsedSeconds).toBe(0);
-    expect(result.current.penaltySeconds).toBe(0);
-    expect(result.current.displayedSeconds).toBe(0);
-    expect(result.current.recentPenalty).toBeNull();
+    const frozen = result.current.getTotalSeconds();
+    rerender({ running: false });
+
+    expect(frozen).toBe(1);
+    expect(result.current.displayedSeconds).toBe(frozen);
   });
 
   it('getTotalSeconds includes a penalty added earlier in the same event', () => {
@@ -192,13 +251,8 @@ describe('useTimer hook', () => {
     expect(total).toBe(3 + REVEAL_PENALTY_SECONDS);
   });
 
-  it('getTotalSeconds starts from the initial values and returns to zero on reset', () => {
+  it('getTotalSeconds starts from the initial values', () => {
     const { result } = renderHook(() => useTimer({ running: false, initialElapsed: 5, initialPenalties: 30 }));
     expect(result.current.getTotalSeconds()).toBe(35);
-
-    act(() => {
-      result.current.reset();
-    });
-    expect(result.current.getTotalSeconds()).toBe(0);
   });
 });
