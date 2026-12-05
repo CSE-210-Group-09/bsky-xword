@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-13",
+  "title": "Wake Up",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#GET#", "ALARM", "RATIO", "CREEP", "#END#"],
+  "clues": {
+    "across": {
+      "GET": "Understand, as a joke",
+      "ALARM": "Morning wake-up sound",
+      "RATIO": "3:1, for example",
+      "CREEP": "Move slowly and quietly",
+      "END": "Conclusion"
+    },
+    "down": {
+      "ARC": "Shape of a rainbow",
+      "GLARE": "Angry stare",
+      "EATEN": "Consumed",
+      "TRIED": "Gave it a go",
+      "MOP": "Floor-cleaning tool"
+    }
+  }
+}

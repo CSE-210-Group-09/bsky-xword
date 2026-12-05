@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-18",
+  "title": "Eight Legs",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#ACT#", "AVAIL", "GORGE", "EIGHT", "#DOT#"],
+  "clues": {
+    "across": {
+      "ACT": "Part of a play",
+      "AVAIL": "To no ___ (uselessly)",
+      "GORGE": "Narrow canyon",
+      "EIGHT": "Number of legs on a spider",
+      "DOT": "Topper for a lowercase i"
+    },
+    "down": {
+      "AGE": "Number of candles on a birthday cake, often",
+      "AVOID": "Steer clear of",
+      "CARGO": "Freight",
+      "TIGHT": "Snug",
+      "LET": "Allow"
+    }
+  }
+}

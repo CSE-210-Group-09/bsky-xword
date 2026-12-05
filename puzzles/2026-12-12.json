@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-12",
+  "title": "Bake Sale",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#MADE", "SALAD", "ICING", "GRACE", "NOSE#"],
+  "clues": {
+    "across": {
+      "MADE": "Built",
+      "SALAD": "Caesar or Cobb",
+      "ICING": "Cake topping",
+      "GRACE": "Elegance of movement",
+      "NOSE": "What a cold can make runny"
+    },
+    "down": {
+      "SIGN": "Put your name on",
+      "MACRO": "Opposite of micro",
+      "ALIAS": "Fake name",
+      "DANCE": "School formal, for one",
+      "EDGE": "Border"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-07",
+  "title": "Cockpit",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#MAN#", "PILOT", "UNITE", "TOKEN", "#RED#"],
+  "clues": {
+    "across": {
+      "MAN": "Snow___ with a carrot nose",
+      "PILOT": "Person flying the plane",
+      "UNITE": "Come together",
+      "TOKEN": "Arcade coin",
+      "RED": "Color of a stop sign"
+    },
+    "down": {
+      "PUT": "Place",
+      "MINOR": "Under 18, legally",
+      "ALIKE": "Like two peas in a pod",
+      "NOTED": "Wrote down",
+      "TEN": "Perfect score from a judge"
+    }
+  }
+}

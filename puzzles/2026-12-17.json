@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-17",
+  "title": "Free Trial",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["TOO##", "AUNT#", "TRIAL", "#SOLO", "##NEW"],
+  "clues": {
+    "across": {
+      "TOO": "Also",
+      "AUNT": "Parent's sister",
+      "TRIAL": "Free ___ (try-before-you-buy period)",
+      "SOLO": "Performance by one",
+      "NEW": "Fresh out of the box"
+    },
+    "down": {
+      "TAT": "Tit for ___",
+      "OURS": "Not yours or theirs",
+      "ONION": "Vegetable that can make you cry",
+      "TALE": "Story",
+      "LOW": "Running ___ on battery"
+    }
+  }
+}
