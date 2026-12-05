@@ -54,13 +54,19 @@ export function loadProgress(puzzle: Puzzle, did: string, storage = browserStora
  * replaced by an unfinished one, nor by a finish with a different frozen score,
  * so a second tab can neither undo the completion nor overwrite its time.
  * The tab that finished can still update its own save (same frozen score).
+ * fromRepo marks a save built from the player's result record (#41): that record is
+ * the first completion, so it may replace a different finished save here.
  */
-export function saveProgress(progress: SavedProgress, storage = browserStorage()): void {
+export function saveProgress(
+  progress: SavedProgress,
+  storage = browserStorage(),
+  { fromRepo = false }: { fromRepo?: boolean } = {},
+): void {
   try {
     if (!storage) return;
     const key = progressKey(progress.date, progress.did);
     const finished = finishedSave(storage.getItem(key));
-    if (finished && (!progress.completed || !sameAttempt(finished, progress))) return;
+    if (finished && !fromRepo && (!progress.completed || !sameAttempt(finished, progress))) return;
     storage.setItem(key, JSON.stringify(progress));
   } catch {
     // Playing on without saving is better than failing the game.
