@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ShareButtons } from '../components/modals/ShareButtons';
 import { getAppUrl } from '../lib/appUrl';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
-import App from './App';
+import { PlayPuzzle } from './App';
 
 const shareText = () => {
   const href = screen.getByRole('link', { name: 'Share to Bluesky' }).getAttribute('href')!;
@@ -78,7 +78,7 @@ describe('getAppUrl', () => {
 
 describe('sharing in the app', () => {
   it('only shows the buttons after the puzzle is done, with no answers in the text', () => {
-    render(<App />);
+    render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     expect(screen.queryByRole('link', { name: 'Share to Bluesky' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
 
