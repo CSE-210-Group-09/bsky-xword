@@ -155,33 +155,104 @@ body {
   backdrop-filter: none;
 }
 
-.login-card {
-  max-width: 380px;
+.modal-content.login-card {
+  max-width: 490px;
+  background: #13141a;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 40px 42px 36px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.login-card .modal-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #facc15;
+  margin-bottom: 28px;
+}
+
+.login-emblem {
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 28px;
+  border-radius: 50%;
+  background: #1c1e26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.login-butterfly {
+  width: 46px;
+  height: 40px;
+  color: #facc15;
 }
 
 .login-card form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 12px;
   text-align: left;
 }
 
 .login-card label {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  color: #facc15;
+  text-transform: capitalize;
+}
+
+.login-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0 14px;
+  transition: box-shadow 0.15s ease-in-out, border-color 0.15s ease-in-out;
+}
+
+.login-input-wrap:focus-within {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45);
+}
+
+.login-at-prefix {
+  color: #4b5563;
+  font-size: 18px;
+  font-weight: 700;
+  user-select: none;
 }
 
 .login-card input {
   width: 100%;
-  padding: 10px 12px;
+  padding: 13px 0;
   font-size: 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
+  color: #111827;
+  background: transparent;
+  border: none;
+  outline: none;
 }
 
-.login-card .btn {
-  padding: 10px 14px;
+.login-card input::placeholder {
+  color: #6b7280;
+}
+
+.login-card .btn-login {
+  margin-top: 4px;
+  padding: 14px 18px;
+  font-size: 17px;
+  font-weight: 700;
+  border-radius: 8px;
+  background: #facc15;
+  color: #111827;
+}
+
+.login-card .btn-login:hover:not(:disabled) {
+  background: #eab308;
 }
 
 .login-card .btn:disabled {
@@ -190,13 +261,14 @@ body {
 }
 
 .login-error {
-  font-size: 13px;
-  color: #c0362c;
+  font-size: 14px;
+  color: #f87171;
 }
 
 .login-notice {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 13px;
+  margin-top: 4px;
+  color: #9ca3af;
   text-align: center;
 }
 
