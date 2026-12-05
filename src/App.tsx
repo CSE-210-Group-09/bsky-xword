@@ -1,11 +1,17 @@
-import { useState, useMemo } from 'react';
-import type { AuthUser, Clue, Direction, Friend, Tab } from '../types';
-import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import type { AuthUser, Clue, Direction, Friend, Puzzle, Tab } from '../types';
+import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
+import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress, type SavedProgress } from '../lib/puzzles/progress';
+import { emptyMarks } from '../lib/puzzles/grid';
+import type { ResultRecord } from '../lib/atproto/result';
 import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
+import { buildResultRecord, type ResultRepo } from '../lib/atproto/publish';
 import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { useCrossword } from '../hooks/useCrossword';
 import { useTimer } from '../hooks/useTimer';
 import { useAuth } from '../hooks/useAuth';
+import { usePublishResult, type Fetcher } from '../hooks/usePublishResult';
+import { useRepoResult } from '../hooks/useRepoResult';
 import { Header } from '../components/layout/Header';
 import { LoginGate } from '../components/layout/LoginGate';
 import { CurrentClueBar } from '../components/crossword/CurrentClueBar';
@@ -14,50 +20,175 @@ import { CluesPanel } from '../components/crossword/CluesPanel';
 import { LeaderboardPanel } from '../components/leaderboard/LeaderboardPanel';
 import { CompletionModal } from '../components/modals/CompletionModal';
 
+/** Loads today's puzzle from the server (ADR 0007), then hands it to the game. */
 export default function App() {
+  const today = useTodayPuzzle();
+
+  if (today.status !== 'ready' || !today.puzzle) {
+    return (
+      <div className="app-container">
+        <div className="puzzle-status" role={today.status === 'error' ? 'alert' : 'status'}>
+          {today.status === 'loading' && <p>Loading today's puzzle...</p>}
+          {today.status === 'missing' && <p>No puzzle today, check back later.</p>}
+          {today.status === 'error' && (
+            <>
+              <p>Couldn't load today's puzzle. Check your connection and try again.</p>
+              <button className="btn btn-primary" onClick={today.retry}>
+                Retry
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return <PlayPuzzle puzzle={today.puzzle} />;
+}
+
+interface PlayPuzzleProps {
+  puzzle: Puzzle;
+  /** Where results are read and written (#41); tests pass fakes, the app uses the defaults. */
+  repo?: ResultRepo;
+  fetcher?: Fetcher;
+}
+
+/** A loaded puzzle behind the login gate (#32). */
+export function PlayPuzzle({ puzzle, repo, fetcher }: PlayPuzzleProps) {
   const auth = useAuth();
   const locked = auth.status !== 'signed-in';
+  // A result already in the player's repo, e.g. from another device (#41)
+  const repoResult = useRepoResult(auth.user?.did, puzzle.date, repo);
+
+  if (auth.user && repoResult === undefined) {
+    return (
+      <div className="app-container">
+        <div className="puzzle-status" role="status">
+          <p>Checking for today's result...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       {/* key resets the grid and timer so the next account doesn't inherit them */}
-      <Game key={auth.user?.did ?? 'signed-out'} user={auth.user} locked={locked} onLogout={auth.logout} />
+      <Game
+        key={auth.user?.did ?? 'signed-out'}
+        puzzle={puzzle}
+        user={auth.user}
+        locked={locked}
+        onLogout={auth.logout}
+        repoResult={repoResult ?? null}
+        repo={repo}
+        fetcher={fetcher}
+      />
       {locked && <LoginGate status={auth.status} onLogin={auth.login} error={auth.error} />}
     </>
   );
 }
 
 interface GameProps {
+  puzzle: Puzzle;
   user?: AuthUser;
   locked: boolean;
   onLogout: () => void;
+  /** Today's result already in the player's repo, or null when there is none. */
+  repoResult: ResultRecord | null;
+  repo?: ResultRepo;
+  fetcher?: Fetcher;
 }
 
-function Game({ user, locked, onLogout }: GameProps) {
-  const puzzle = EASY_PUZZLE;
+/** One play of a puzzle. Rendered only once the puzzle has loaded. */
+function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: GameProps) {
+
+  // The player's saved progress for today's puzzle (ADR 0013), read once before the first
+  // render so the grid and timer start where they left off. Nothing is loaded behind the
+  // login gate; Game remounts with the account's key once the player signs in.
+  const [saved] = useState(() => {
+    if (!user) return null;
+    clearStaleProgress(puzzle.date);
+    const local = loadProgress(puzzle, user.did);
+    if (!repoResult) return local;
+    // Finished on another device (#41): the first completion is final (ADR 0008), so its
+    // time and counts win, in the header too. Keep this browser's own finished grid if it has one.
+    const fromRecord = finishedFromRecord(puzzle, user.did, repoResult);
+    return local?.completed ? { ...fromRecord, grid: local.grid, revealed: local.revealed } : fromRecord;
+  });
 
   const [showModal, setShowModal] = useState(false);
   // Active side panel tab: 'clues' or 'leaderboard'
   const [activeTab, setActiveTab] = useState<Tab>('clues');
-  // Frozen first completion score (purely in-memory, resets on browser refresh)
-  const [userFirstScore, setUserFirstScore] = useState<number | null>(null);
+  // Frozen first completion score, saved with the rest of the progress
+  const [userFirstScore, setUserFirstScore] = useState<number | null>(saved?.finalSeconds ?? null);
 
-  const [timerActive, setTimerActive] = useState(true);
-  const timer = useTimer(timerActive && !locked);
+  const [timerActive, setTimerActive] = useState(!saved?.completed);
+  const timer = useTimer({
+    running: timerActive && !locked,
+    initialElapsed: saved?.elapsedSeconds,
+    initialPenalties: saved?.penaltySeconds,
+  });
 
   // Stop the timer, freeze the first completion time and show the modal. Auto-fill falls back to 45s if the timer has not ticked yet.
+  // getTotalSeconds() includes a penalty from the same click, e.g. revealing the last square.
   const handleComplete = (assisted: boolean) => {
     setTimerActive(false);
+    const total = timer.getTotalSeconds();
     setUserFirstScore((prev) => {
       if (prev === null) {
-        return assisted && timer.secondsElapsed <= 0 ? 45 : timer.secondsElapsed;
+        return assisted && total <= 0 ? 45 : total;
       }
       return prev;
     });
     setShowModal(true);
   };
 
-  const crossword = useCrossword(puzzle, { disabled: showModal || locked, onComplete: handleComplete });
+  const crossword = useCrossword(puzzle, {
+    disabled: showModal || locked,
+    onComplete: handleComplete,
+    onPenalty: timer.addPenalty,
+    initial: saved ?? undefined,
+  });
+
+  const publisher = usePublishResult(user?.did, puzzle.date, repo, fetcher);
+
+  // Publish the first completion once (#41, ADR 0008). This is an effect rather than part of
+  // handleComplete so the counts include a reveal that finished the puzzle. A completion
+  // restored from storage isn't published again here; usePublishResult retries anything
+  // still pending.
+  const publishStarted = useRef(saved?.completed ?? false);
+  useEffect(() => {
+    if (!crossword.isCompleted || userFirstScore === null || publishStarted.current) return;
+    publishStarted.current = true;
+    publisher.publish(buildResultRecord(puzzle, {
+      timeSeconds: userFirstScore,
+      revealCount: crossword.revealCount,
+      checkCount: crossword.checkCount,
+    }));
+  }, [crossword.isCompleted, userFirstScore, crossword.revealCount, crossword.checkCount, puzzle, publisher.publish]);
+
+  // Save on every change, including each timer tick (about 10-20 µs a write, ADR 0013).
+  // Nothing is saved behind the login gate.
+  useEffect(() => {
+    if (!user) return;
+    saveProgress({
+      version: PROGRESS_VERSION,
+      date: puzzle.date,
+      did: user.did,
+      grid: crossword.grid,
+      revealed: crossword.revealed,
+      incorrect: crossword.incorrect,
+      elapsedSeconds: timer.elapsedSeconds,
+      penaltySeconds: timer.penaltySeconds,
+      revealCount: crossword.revealCount,
+      checkCount: crossword.checkCount,
+      completed: crossword.isCompleted,
+      finalSeconds: userFirstScore,
+    }, undefined, { fromRepo: repoResult !== null });
+  }, [
+    user, repoResult, puzzle.date, crossword.grid, crossword.revealed, crossword.incorrect, timer.elapsedSeconds,
+    timer.penaltySeconds, crossword.revealCount, crossword.checkCount, crossword.isCompleted, userFirstScore,
+  ]);
 
   const handleClueClick = (clue: Clue, dir: Direction) => {
     setActiveTab('clues');
@@ -73,7 +204,13 @@ function Game({ user, locked, onLogout }: GameProps) {
 
   return (
     <div className={`app-container ${locked ? 'app-locked' : ''}`} inert={locked}>
-      <Header secondsElapsed={timer.secondsElapsed} user={user} onLogout={onLogout} />
+      <Header
+        secondsElapsed={timer.displayedSeconds}
+        recentPenalty={timer.recentPenalty}
+        penaltyCount={timer.penaltyCount}
+        user={user}
+        onLogout={onLogout}
+      />
       <CurrentClueBar activeClue={crossword.activeClue} direction={crossword.direction} />
 
       <main className="puzzle-layout">
@@ -81,15 +218,38 @@ function Game({ user, locked, onLogout }: GameProps) {
           <Grid
             puzzle={puzzle}
             grid={crossword.grid}
+            revealed={crossword.revealed}
+            incorrect={crossword.incorrect}
             selectedCell={crossword.selectedCell}
             direction={crossword.direction}
             activeClue={crossword.activeClue}
             onCellClick={crossword.selectCell}
           />
 
-          {/* Dev-only testing control; stripped from production builds */}
-          {import.meta.env.DEV && (
-            <div className="controls-bar">
+          {/* Solving help (ADR 0008 penalties), plus a dev-only testing control */}
+          <div className="controls-bar">
+            {/* Penalty buttons don't take focus on click, so a later Enter keypress
+                can't trigger them again and charge the penalty twice. */}
+            <button
+              className="btn btn-secondary"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={crossword.revealCell}
+              disabled={crossword.isCompleted}
+              title="Fill the selected square with its answer (+10s)"
+            >
+              Reveal square
+            </button>
+            <button
+              className="btn btn-secondary"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={crossword.checkPuzzle}
+              disabled={crossword.isCompleted}
+              title="Mark every wrong letter in the grid (+30s)"
+            >
+              Check puzzle
+            </button>
+            {/* Stripped from production builds */}
+            {import.meta.env.DEV && (
               <button
                 className="btn btn-test"
                 onClick={crossword.autoFill}
@@ -97,7 +257,21 @@ function Game({ user, locked, onLogout }: GameProps) {
               >
                 ⚡ Quick Fill (Test Solved)
               </button>
-            </div>
+            )}
+          </div>
+
+          {/* Publish status (#41), kept small so it doesn't distract from the puzzle */}
+          {publisher.status === 'publishing' && (
+            <p className="publish-status" role="status">Publishing your result…</p>
+          )}
+          {publisher.status === 'published' && (
+            <p className="publish-status" role="status">Result published ✓</p>
+          )}
+          {publisher.status === 'failed' && (
+            <p className="publish-status publish-failed" role="alert">
+              Couldn't publish your result.{' '}
+              <button className="btn btn-secondary btn-small" onClick={publisher.retry}>Retry</button>
+            </p>
           )}
         </div>
 
@@ -150,4 +324,22 @@ function Game({ user, locked, onLogout }: GameProps) {
       )}
     </div>
   );
+}
+
+/** A finished puzzle rebuilt from the player's result record, for a device with nothing saved. */
+function finishedFromRecord(puzzle: Puzzle, did: string, record: ResultRecord): SavedProgress {
+  return {
+    version: PROGRESS_VERSION,
+    date: puzzle.date,
+    did,
+    grid: puzzle.solution.map((row) => row.map((cell) => (cell === '#' ? '' : cell))),
+    revealed: emptyMarks(puzzle.size),
+    incorrect: emptyMarks(puzzle.size),
+    elapsedSeconds: record.timeSeconds,
+    penaltySeconds: 0,
+    revealCount: record.revealCount,
+    checkCount: record.checkCount,
+    completed: true,
+    finalSeconds: record.timeSeconds,
+  };
 }
