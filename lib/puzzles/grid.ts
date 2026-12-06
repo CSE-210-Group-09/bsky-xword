@@ -21,6 +21,16 @@ export function isBlack(puzzle: Puzzle, r: number, c: number): boolean {
   return puzzle.solution[r][c] === '#';
 }
 
+/** The first white cell in reading order, so the starting selection is never a black square. */
+export function firstWhiteCell(puzzle: Puzzle): CellPosition {
+  for (let r = 0; r < puzzle.size; r++) {
+    for (let c = 0; c < puzzle.size; c++) {
+      if (!isBlack(puzzle, r, c)) return { row: r, col: c };
+    }
+  }
+  return { row: 0, col: 0 };
+}
+
 /** True when every white cell matches the solution (case-insensitive). */
 export function isSolved(puzzle: Puzzle, grid: string[][]): boolean {
   for (let r = 0; r < puzzle.size; r++) {
