@@ -1,11 +1,13 @@
 import type { RankedFriend } from '../../types';
 import { formatTime } from '../../lib/format';
 import { ShareButtons } from './ShareButtons';
+import type { LeaderboardStatus } from '../leaderboard/LeaderboardPanel';
 
 interface CompletionModalProps {
   puzzleDate: string;
   secondsElapsed: number;
   currentUserRank: number | null;
+  status: LeaderboardStatus;
   ranked: RankedFriend[];
   onViewLeaderboard: () => void;
   onClose: () => void;
@@ -15,6 +17,7 @@ export function CompletionModal({
   puzzleDate,
   secondsElapsed,
   currentUserRank,
+  status,
   ranked,
   onViewLeaderboard,
   onClose,
@@ -36,7 +39,7 @@ export function CompletionModal({
           <div className="stat-item">
             <span className="stat-label">Friend Rank</span>
             <span className="stat-value" style={{ color: '#0085ff' }}>
-              #{currentUserRank}
+              {currentUserRank !== null ? `#${currentUserRank}` : status === 'loading' ? '…' : '–'}
             </span>
           </div>
         </div>
@@ -49,7 +52,9 @@ export function CompletionModal({
           </div>
 
           <div className="modal-lb-list">
-            {ranked.map((item) => (
+            {status === 'loading' && <p className="leaderboard-message">Loading leaderboard...</p>}
+            {status === 'error' && <p className="leaderboard-message">Couldn't load the leaderboard.</p>}
+            {status === 'ready' && ranked.map((item) => (
               <div
                 key={item.did}
                 className={`modal-lb-row ${item.isCurrentUser ? 'highlight-user' : ''}`}
