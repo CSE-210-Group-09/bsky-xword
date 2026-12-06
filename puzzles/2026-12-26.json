@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-26",
+  "title": "Old Friends",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["AGO##", "CALM#", "ENDED", "#GENE", "##RUN"],
+  "clues": {
+    "across": {
+      "AGO": "In the past",
+      "CALM": "Peaceful",
+      "ENDED": "Wrapped up",
+      "GENE": "Unit of heredity",
+      "RUN": "Jog"
+    },
+    "down": {
+      "ACE": "Highest card, often",
+      "GANG": "Group of friends, informally",
+      "OLDER": "More aged",
+      "MENU": "Restaurant list",
+      "DEN": "Lion's home"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-28",
+  "title": "Garden Party",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#ART#", "AWARE", "LABOR", "ARBOR", "#DIP#"],
+  "clues": {
+    "across": {
+      "ART": "Museum display",
+      "AWARE": "In the know",
+      "LABOR": "Hard work",
+      "ARBOR": "Shady garden structure",
+      "DIP": "Chips' partner"
+    },
+    "down": {
+      "ALA": "Pie ___ mode",
+      "AWARD": "Trophy",
+      "RABBI": "Leader of a synagogue",
+      "TROOP": "Group of scouts",
+      "ERR": "Make a mistake"
+    }
+  }
+}

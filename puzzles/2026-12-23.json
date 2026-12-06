@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-23",
+  "title": "Peace Talks",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#SET#", "COBRA", "ABOUT", "PENCE", "#RYE#"],
+  "clues": {
+    "across": {
+      "SET": "\"Ready, ___, go!\"",
+      "COBRA": "Hooded snake",
+      "ABOUT": "Roughly",
+      "PENCE": "British coins",
+      "RYE": "Bread grain"
+    },
+    "down": {
+      "CAP": "Bottle top",
+      "SOBER": "Serious and calm",
+      "EBONY": "Dark wood once used for piano keys",
+      "TRUCE": "Ceasefire",
+      "ATE": "Had dinner"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-30",
+  "title": "Campsite",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#STOP", "SHAVE", "WAKES", "ALERT", "TENT#"],
+  "clues": {
+    "across": {
+      "STOP": "Word on a red octagon",
+      "SHAVE": "Use a razor",
+      "WAKES": "Gets up in the morning",
+      "ALERT": "Wide awake",
+      "TENT": "Campsite shelter"
+    },
+    "down": {
+      "SWAT": "Hit, as a fly",
+      "SHALE": "Layered rock",
+      "TAKEN": "Already claimed, as a seat",
+      "OVERT": "Out in the open",
+      "PEST": "Nuisance"
+    }
+  }
+}

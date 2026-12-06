@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-31",
+  "title": "Week Ahead",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##SAW", "#SEMI", "HAVEN", "EVEN#", "YEN##"],
+  "clues": {
+    "across": {
+      "SAW": "Tool for cutting wood",
+      "SEMI": "Big rig",
+      "HAVEN": "Safe place",
+      "EVEN": "Divisible by two",
+      "YEN": "Japanese currency"
+    },
+    "down": {
+      "HEY": "Casual greeting",
+      "SAVE": "Put money aside",
+      "SEVEN": "Number of days in a week",
+      "AMEN": "Word at the end of a prayer",
+      "WIN": "Come in first"
+    }
+  }
+}
