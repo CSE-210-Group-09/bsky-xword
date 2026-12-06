@@ -92,15 +92,14 @@ describe('login gate', () => {
 });
 
 describe('friends leaderboard', () => {
-  const leaderboardTab = () => screen.getByRole('button', { name: /^👥 Friends Leaderboard/ });
+  const leaderboardPanel = (container: HTMLElement) => container.querySelector('.leaderboard-panel')!;
 
   it('keeps friend times and your rank hidden before you finish', () => {
-    render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
-    fireEvent.click(leaderboardTab());
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
 
     expect(screen.getByText('Solve the puzzle to see how your friends did')).toBeTruthy();
     expect(screen.queryByText('0:38')).toBeNull();
-    expect(leaderboardTab().textContent).not.toContain('#');
+    expect(leaderboardPanel(container).textContent).not.toContain('#');
   });
 
   it('fetches the leaderboard once you finish and shows the API entries and your rank', async () => {
@@ -112,7 +111,7 @@ describe('friends leaderboard', () => {
       ],
     }));
     vi.stubGlobal('fetch', fetchMock);
-    render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -120,11 +119,9 @@ describe('friends leaderboard', () => {
       fireEvent.click(screen.getByRole('button', { name: /Quick Fill/ }));
     });
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Grid' }));
-    await act(async () => {
-      fireEvent.click(leaderboardTab());
-    });
+    await settle();
 
-    expect(leaderboardTab().textContent).toContain('#2');
+    expect(leaderboardPanel(container).textContent).toContain('#2');
     expect(screen.getByText('@alice.bsky.social')).toBeTruthy();
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('did=did%3Aplc%3Amock-tester.bsky.social');
   });
