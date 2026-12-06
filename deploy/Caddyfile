@@ -1,0 +1,6 @@
+# Caddy gets and renews the Let's Encrypt certificate for SITE_HOST itself.
+# caddy_data is a named volume, so certificates survive restarts and redeploys.
+{$SITE_HOST} {
+	encode gzip
+	reverse_proxy app:3001
+}

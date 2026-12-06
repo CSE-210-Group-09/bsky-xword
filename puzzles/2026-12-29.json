@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-29",
+  "title": "Living Room",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["OFF##", "WOOD#", "ERROR", "#TUNA", "##MEN"],
+  "clues": {
+    "across": {
+      "OFF": "Not on",
+      "WOOD": "Material for a log cabin",
+      "ERROR": "Mistake",
+      "TUNA": "Sandwich fish",
+      "MEN": "Gentlemen"
+    },
+    "down": {
+      "OWE": "Be in debt",
+      "FORT": "Pillow ___ (living-room hideout)",
+      "FORUM": "Online discussion board",
+      "DONE": "Finished",
+      "RAN": "Sprinted"
+    }
+  }
+}

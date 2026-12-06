@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-25",
+  "title": "Pool Day",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#BEST", "SLATE", "WAGON", "AMEND", "MERE#"],
+  "clues": {
+    "across": {
+      "BEST": "Top-notch",
+      "SLATE": "Clean ___ (fresh start)",
+      "WAGON": "Little red ___ (kid's pull toy)",
+      "AMEND": "Change, as a law",
+      "MERE": "Nothing more than"
+    },
+    "down": {
+      "SWAM": "Did laps in the pool",
+      "BLAME": "Point the finger at",
+      "EAGER": "Raring to go",
+      "STONE": "Pebble, e.g.",
+      "TEND": "Care for, as a garden"
+    }
+  }
+}

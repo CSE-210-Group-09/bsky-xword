@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-24",
+  "title": "Opera Night",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##ALL", "#ARIA", "ARROW", "DEAN#", "DAY##"],
+  "clues": {
+    "across": {
+      "ALL": "Every last one",
+      "ARIA": "Opera solo",
+      "ARROW": "Bow's partner",
+      "DEAN": "College official",
+      "DAY": "24 hours"
+    },
+    "down": {
+      "ADD": "Sum up",
+      "AREA": "Length times width, for a rectangle",
+      "ARRAY": "Impressive display",
+      "LION": "King of the jungle",
+      "LAW": "Rule"
+    }
+  }
+}

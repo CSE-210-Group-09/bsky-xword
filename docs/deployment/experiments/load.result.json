@@ -1,0 +1,50 @@
+{
+ "idleRssMB": 96.2,
+ "runs": [
+  {
+   "path": "/api/health",
+   "total": 5000,
+   "concurrency": 10,
+   "rps": 4643,
+   "p50": 1.77,
+   "p95": 4.1,
+   "p99": 7.09,
+   "errors": 0,
+   "peakRssMB": 108
+  },
+  {
+   "path": "/api/health",
+   "total": 5000,
+   "concurrency": 100,
+   "rps": 5859,
+   "p50": 15.04,
+   "p95": 26.04,
+   "p99": 37.59,
+   "errors": 0,
+   "peakRssMB": 110
+  },
+  {
+   "path": "/",
+   "total": 5000,
+   "concurrency": 100,
+   "rps": 6612,
+   "p50": 13.07,
+   "p95": 23.59,
+   "p99": 27.45,
+   "errors": 0,
+   "peakRssMB": 135
+  },
+  {
+   "path": "/client-metadata.json",
+   "total": 5000,
+   "concurrency": 100,
+   "rps": 7314,
+   "p50": 12.89,
+   "p95": 21.48,
+   "p99": 25.16,
+   "errors": 0,
+   "peakRssMB": 135.9
+  }
+ ],
+ "afterRssMB": 135.9
+}

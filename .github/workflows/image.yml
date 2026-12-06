@@ -1,0 +1,22 @@
+name: Image
+
+# Builds the production image and smoke-tests it on every PR (ADR 0016), so a
+# change that breaks the Dockerfile shows up before it reaches main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag bsky-xword:test .
+      - run: deploy/smoke.sh bsky-xword:test
+      - name: Report the image size
+        run: |
+          docker image inspect bsky-xword:test --format '{{.Size}}' | awk '{printf "image size: %.0f MB\n", $1/1e6}'
