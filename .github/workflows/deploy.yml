@@ -8,6 +8,10 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  # TEMPORARY: first deploy from the PR branch, before deploy.yml is on main.
+  # Remove before merging.
+  push:
+    branches: [task/deploy/44-deploy-adrs]
 
 permissions:
   contents: read
@@ -20,7 +24,7 @@ jobs:
   deploy:
     if: >-
       vars.DEPLOY_HOST != '' &&
-      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'push' ||
        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
     env:
