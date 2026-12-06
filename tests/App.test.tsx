@@ -113,9 +113,7 @@ describe('saved progress (#29)', () => {
     await act(async () => { vi.advanceTimersByTime(3000); });
 
     expect(container.querySelector('.timer-box')?.textContent).toContain('1:50');
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /Friends Leaderboard/ }));
-    });
+    await settle();
     const myRow = container.querySelector('.leaderboard-item.is-current-user');
     expect(myRow?.querySelector('.user-time-pill')?.textContent).toBe('1:50');
   });
