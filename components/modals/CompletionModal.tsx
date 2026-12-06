@@ -24,7 +24,7 @@ export function CompletionModal({
 }: CompletionModalProps) {
   return (
     <div className="modal-overlay">
-      <div className="modal-content">
+      <div className="modal-content completion-modal">
         <div className="modal-icon">🎉</div>
         <h2 className="modal-title">Puzzle Complete!</h2>
         <p className="modal-subtitle">
@@ -38,7 +38,7 @@ export function CompletionModal({
           </div>
           <div className="stat-item">
             <span className="stat-label">Friend Rank</span>
-            <span className="stat-value" style={{ color: '#0085ff' }}>
+            <span className="stat-value">
               {currentUserRank !== null ? `#${currentUserRank}` : status === 'loading' ? '…' : '–'}
             </span>
           </div>

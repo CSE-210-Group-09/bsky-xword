@@ -21,7 +21,7 @@ test('a player logs in, solves the mini with help, and sees and shares their res
   await expect(page.getByText('@tester.bsky.social')).toBeVisible();
 
   // The friends leaderboard stays hidden until the puzzle is finished.
-  await expect(page.getByRole('button', { name: /Friends Leaderboard/ })).toBeHidden();
+  await expect(page.getByText('Solve the puzzle to see how your friends did')).toBeVisible();
 
   // Solve with one reveal (+10 s) and one check (+30 s).
   await cell(page, 0, 0).click();
@@ -38,8 +38,7 @@ test('a player logs in, solves the mini with help, and sees and shares their res
   await published;
 
   // The friends leaderboard comes from the API and includes this player.
-  await page.getByRole('button', { name: /Friends Leaderboard/ }).click();
-  await expect(page.getByText('@tester.bsky.social')).toBeVisible();
+  await expect(page.locator('.leaderboard-panel').getByText('@tester.bsky.social')).toBeVisible();
 
   // Sharing opens the Bluesky composer with a spoiler-free post.
   const compose = page.waitForEvent('popup');

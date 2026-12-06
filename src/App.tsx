@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AuthUser, Clue, Direction, Puzzle, Tab } from '../types';
+import type { AuthUser, Clue, Direction, Puzzle } from '../types';
 import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
 import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress, type SavedProgress } from '../lib/puzzles/progress';
 import { emptyMarks } from '../lib/puzzles/grid';
@@ -116,8 +116,6 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
   });
 
   const [showModal, setShowModal] = useState(false);
-  // Active side panel tab: 'clues' or 'leaderboard'
-  const [activeTab, setActiveTab] = useState<Tab>('clues');
   // Frozen first completion score, saved with the rest of the progress
   const [userFirstScore, setUserFirstScore] = useState<number | null>(saved?.finalSeconds ?? null);
 
@@ -190,7 +188,6 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
   ]);
 
   const handleClueClick = (clue: Clue, dir: Direction) => {
-    setActiveTab('clues');
     crossword.selectClue(clue, dir);
   };
   
@@ -208,10 +205,9 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
     if (publisher.status === 'published') refreshLeaderboard();
   }, [publisher.status, refreshLeaderboard]);
 
-  // Fetch again whenever the tab opens, so friends who finished since show up.
+  // Fetch again when the player asks to refresh, so friends who finished since show up.
   // Skip it while a fetch is already running (e.g. right after completion).
-  const openLeaderboard = () => {
-    setActiveTab('leaderboard');
+  const refreshIfSettled = () => {
     if (leaderboard.status === 'ready' || leaderboard.status === 'error') leaderboard.refresh();
   };
 
@@ -224,10 +220,10 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
         user={user}
         onLogout={onLogout}
       />
-      <CurrentClueBar activeClue={crossword.activeClue} direction={crossword.direction} />
 
       <main className="puzzle-layout">
         <div className="grid-container">
+          <CurrentClueBar activeClue={crossword.activeClue} direction={crossword.direction} />
           <Grid
             puzzle={puzzle}
             grid={crossword.grid}
@@ -288,43 +284,47 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
           )}
         </div>
 
-        {/* Side Panel with Tabs (Clues & Friends Leaderboard) */}
-        <div className="side-panel">
-          <div className="tabs-header">
-            <button
-              className={`tab-btn ${activeTab === 'clues' ? 'active' : ''}`}
-              onClick={() => setActiveTab('clues')}
-            >
-              📝 Clues
-            </button>
-            <button
-              className={`tab-btn ${activeTab === 'leaderboard' ? 'active' : ''}`}
-              onClick={openLeaderboard}
-            >
-              👥 Friends Leaderboard
-              {leaderboard.rank !== null && <span className="tab-pill">#{leaderboard.rank}</span>}
-            </button>
+        {/* Middle Column: Today's Clues */}
+        <section className="side-panel clues-panel" aria-label="Today's Clues">
+          <div className="panel-header">
+            <h2>TODAY'S CLUES</h2>
           </div>
-
           <div className="panel-content">
-            {activeTab === 'clues' && (
-              <CluesPanel
-                clues={puzzle.clues}
-                direction={crossword.direction}
-                activeClue={crossword.activeClue}
-                onClueClick={handleClueClick}
-              />
-            )}
-            {activeTab === 'leaderboard' && (
-              <LeaderboardPanel
-                solved={solved}
-                status={leaderboardStatus}
-                entries={leaderboard.entries}
-                onRetry={leaderboard.refresh}
-              />
+            <CluesPanel
+              clues={puzzle.clues}
+              direction={crossword.direction}
+              activeClue={crossword.activeClue}
+              onClueClick={handleClueClick}
+            />
+          </div>
+        </section>
+
+        {/* Right Column: Friends Leaderboard */}
+        <section className="side-panel leaderboard-panel" aria-label="Friends Leaderboard">
+          <div className="panel-header">
+            <h2>FRIENDS LEADERBOARD</h2>
+            {leaderboard.rank !== null && <span className="tab-pill">#{leaderboard.rank}</span>}
+            {solved && (
+              <button
+                type="button"
+                className="btn-refresh"
+                onClick={refreshIfSettled}
+                aria-label="Refresh leaderboard"
+                title="Refresh leaderboard"
+              >
+                ↻
+              </button>
             )}
           </div>
-        </div>
+          <div className="panel-content">
+            <LeaderboardPanel
+              solved={solved}
+              status={leaderboardStatus}
+              entries={leaderboard.entries}
+              onRetry={leaderboard.refresh}
+            />
+          </div>
+        </section>
       </main>
 
       {showModal && (
@@ -336,7 +336,7 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
           ranked={leaderboard.entries}
           onViewLeaderboard={() => {
             setShowModal(false);
-            openLeaderboard();
+            refreshIfSettled();
           }}
           onClose={() => setShowModal(false)}
         />

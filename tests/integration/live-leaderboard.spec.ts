@@ -59,7 +59,7 @@ test.describe('live leaderboard (#43)', () => {
     await expect(page.locator('.leaderboard-item')).toHaveCount(3);
   });
 
-  test('opening the leaderboard tab fetches it again', async ({ page }) => {
+  test('clicking refresh fetches the leaderboard again', async ({ page }) => {
     let calls = 0;
     await page.route('**/api/leaderboard*', (route) => {
       calls += 1;
@@ -68,11 +68,11 @@ test.describe('live leaderboard (#43)', () => {
     await startFreshPuzzle(page);
     await finishPuzzle(page);
     await page.getByRole('button', { name: 'Inspect Grid' }).click();
-    // Publishing triggers its own refetch; let it finish so it can't stand in for the tab's.
+    // Publishing triggers its own refetch; let it finish so it can't stand in for the refresh click.
     await expect(page.getByText(/Result published/)).toBeVisible();
     await expect.poll(() => calls).toBeGreaterThanOrEqual(2);
     const before = calls;
-    await page.getByRole('button', { name: /Friends Leaderboard/ }).click();
+    await page.getByRole('button', { name: 'Refresh leaderboard' }).click();
 
     await expect.poll(() => calls).toBeGreaterThan(before);
   });

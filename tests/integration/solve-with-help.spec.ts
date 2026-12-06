@@ -104,6 +104,6 @@ test.describe('saved progress (#29)', () => {
     expect(await timerSeconds(page)).toBe(finalTime);
     await typeAt(page, 0, 0, answer(0, 0) === 'X' ? 'Y' : 'X'); // no new attempt
     await expect(letterAt(page, 0, 0)).toHaveText(answer(0, 0));
-    await expect(page.getByRole('button', { name: /Friends Leaderboard/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Friends Leaderboard/i })).toBeVisible();
   });
 });
