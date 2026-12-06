@@ -52,7 +52,9 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           if ! ssh-keygen -y -f ~/.ssh/id_ed25519 > /dev/null; then
-            echo "::error::DEPLOY_SSH_KEY is not a valid private key ($(wc -l < ~/.ssh/id_ed25519) lines; first line: $(head -c 36 ~/.ssh/id_ed25519))"
+            grep -q '^-----BEGIN OPENSSH PRIVATE KEY-----$' ~/.ssh/id_ed25519 || echo "::error::DEPLOY_SSH_KEY is missing its -----BEGIN OPENSSH PRIVATE KEY----- line"
+            grep -q '^-----END OPENSSH PRIVATE KEY-----$' ~/.ssh/id_ed25519 || echo "::error::DEPLOY_SSH_KEY is missing its -----END OPENSSH PRIVATE KEY----- line"
+            echo "::error::DEPLOY_SSH_KEY is not a valid private key"
             exit 1
           fi
 
