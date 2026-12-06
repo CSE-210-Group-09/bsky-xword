@@ -1,8 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayPuzzle } from '../src/App';
-import { CURRENT_USER, INITIAL_FRIENDS } from '../lib/atproto/mockFriends';
-import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
 import { REVEAL_PENALTY_SECONDS } from '../hooks/useTimer';
 import { memoryResultRepo } from '../lib/atproto/publish';
@@ -25,10 +23,12 @@ async function logIn(handle = 'tester.bsky.social') {
     fireEvent.click(screen.getByRole('button', { name: 'Log in with Bluesky' }));
   });
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('finishing the puzzle with a reveal (#27)', () => {
-  it('counts the final reveal penalty in the timer, the frozen score and the rank', async () => {
+  it('counts the final reveal penalty in the timer, the frozen score and the shared time', async () => {
+    // No server in unit tests: the leaderboard fetch fails, which doesn't affect the score.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 502 })));
     const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
     const [last, ...rest] = [...whiteCells].reverse();
@@ -45,13 +45,8 @@ describe('finishing the puzzle with a reveal (#27)', () => {
     expect(container.querySelector('.timer-box')?.textContent).toContain(shown);
     expect(container.querySelector('.stat-value')?.textContent).toContain(shown);
 
-    act(() => { fireEvent.click(screen.getByRole('button', { name: /View.*Leaderboard/i })); });
-    const myRow = container.querySelector('.leaderboard-item.is-current-user') as HTMLElement;
-    const expectedRank = getCurrentUserRank(
-      rankLeaderboard([...INITIAL_FRIENDS, { ...CURRENT_USER, timeSeconds: total }]),
-    );
-    expect(myRow.querySelector('.user-time-pill')?.textContent).toBe(shown);
-    expect(myRow.querySelector(`.leaderboard-rank.rank-${expectedRank}`)).not.toBeNull();
+    const share = screen.getByRole('link', { name: 'Share to Bluesky' }).getAttribute('href') ?? '';
+    expect(decodeURIComponent(share)).toContain(shown);
   });
 });
 
@@ -108,12 +103,19 @@ describe('saved progress (#29)', () => {
     localStorage.setItem(key, JSON.stringify(progress({
       grid, elapsedSeconds: 80, penaltySeconds: 30, checkCount: 1, completed: true, finalSeconds: 110,
     })));
+    // Already finished, so the leaderboard is fetched straight away (#43).
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      date: EASY_PUZZLE.date,
+      entries: [{ did, handle: 'tester.bsky.social', timeSeconds: 110, rank: 1, isCurrentUser: true }],
+    })));
     const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} />);
     await logIn();
-    act(() => { vi.advanceTimersByTime(3000); });
+    await act(async () => { vi.advanceTimersByTime(3000); });
 
     expect(container.querySelector('.timer-box')?.textContent).toContain('1:50');
-    fireEvent.click(screen.getByRole('button', { name: /Friends Leaderboard/ }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Friends Leaderboard/ }));
+    });
     const myRow = container.querySelector('.leaderboard-item.is-current-user');
     expect(myRow?.querySelector('.user-time-pill')?.textContent).toBe('1:50');
   });
@@ -207,6 +209,38 @@ describe('publishing the result (#41)', () => {
     expect(screen.getByText(/Result published/)).toBeTruthy();
     expect(createRecord).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches the leaderboard again once the result is published, so the player appears without reopening it', async () => {
+    // The first fetch runs on completion, before our result is indexed (#41, #43).
+    let indexed = false;
+    const leaderboardFetch = vi.fn(async () => Response.json({
+      date: EASY_PUZZLE.date,
+      entries: [
+        { did: 'did:plc:alice', handle: 'alice.bsky.social', timeSeconds: 20, rank: 1, isCurrentUser: false },
+        ...(indexed ? [{ did, handle: 'tester.bsky.social', timeSeconds: 30, rank: 2, isCurrentUser: true }] : []),
+      ],
+    }));
+    vi.stubGlobal('fetch', leaderboardFetch);
+    let release!: () => void;
+    const publishFetcher = vi.fn(() => new Promise<Response>((resolve) => {
+      release = () => { indexed = true; resolve(new Response('{}', { status: 200 })); };
+    }));
+    const { container } = render(<PlayPuzzle puzzle={EASY_PUZZLE} repo={memoryResultRepo()} fetcher={publishFetcher} />);
+    await logIn();
+    await settle();
+
+    solve(container);
+    await settle();
+    expect(leaderboardFetch).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.tab-pill')).toBeNull();
+
+    release();
+    await settle();
+
+    expect(screen.getByText(/Result published/)).toBeTruthy();
+    expect(leaderboardFetch).toHaveBeenCalledTimes(2);
+    expect(container.querySelector('.tab-pill')?.textContent).toBe('#2');
   });
 
   it('opens finished, with no new publish, when the account already has today\'s result', async () => {
