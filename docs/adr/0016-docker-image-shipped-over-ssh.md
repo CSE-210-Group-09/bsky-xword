@@ -12,7 +12,7 @@ The build is `npm run build`, which typechecks, builds the SPA into `dist/` and 
 Three details shape the deploy:
 - **`better-sqlite3` is a native module,** so the runtime must match the platform it was built for.
 - **Puzzle files are read from disk** (ADR 0007), so they ship with the build. A new puzzle reaches players only through a deploy.
-- **The VM is small.** A B2ats v2 has burstable CPU and 1 GiB of RAM. A full `npm ci` plus Vite and TypeScript build there would be slow and could run out of memory.
+- **The VM is small.** It's a `Standard_B2ats_v2`, with burstable CPU and 1 GiB of RAM. A full `npm ci` plus Vite and TypeScript build there would be slow and could run out of memory.
 
 #44 asks for deploys from `main`, either by hand or by GitHub Actions.
 

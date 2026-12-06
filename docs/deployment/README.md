@@ -3,7 +3,7 @@
 The app runs on one Azure VM in Pranav's Azure for Students subscription. The decisions are in ADRs 0014 to 0017.
 
 - **Site:** https://bsky-xword.westus2.cloudapp.azure.com
-- **Azure:** resource group `bsky-xword`, VM `xword`, region `westus2`
+- **Azure:** resource group `bsky-xword`, VM `xword` (`Standard_B2ats_v2`: 2 vCPU AMD burstable, 1 GiB RAM, covered by the student 750-hour allowance), region `westus2`
 - **On the VM:** everything lives in `/srv/xword` (`compose.yaml`, `Caddyfile`, `release.sh`, `.env`, `data/`, `backups/`)
 
 ## Provision the VM (once)

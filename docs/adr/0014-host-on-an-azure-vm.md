@@ -51,7 +51,7 @@ Terms were checked on 2026-12-05. They change, so recheck them before relying on
 ## Decision
 
 - **One Azure VM in Pranav's Azure for Students subscription,** in resource group `bsky-xword`, region `westus2`.
-  - Ubuntu 24.04 LTS, B2ats v2 (2 vCPU, 1 GiB; confirm with `az vm show -g bsky-xword -n xword --query hardwareProfile.vmSize`).
+  - Ubuntu 24.04 LTS on `Standard_B2ats_v2`: 2 vCPU AMD burstable, 1 GiB RAM, covered by the student 750-hour allowance.
   - Created by `deploy/provision.sh` with first-boot setup from `deploy/cloud-init.yaml`.
 - **Public URL:** `https://bsky-xword.westus2.cloudapp.azure.com`, from the VM's public IP DNS label.
   - Caddy terminates HTTPS and gets the certificate from Let's Encrypt itself.
