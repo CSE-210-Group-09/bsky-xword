@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { CellPosition, Clue, Direction, Puzzle } from '../types';
 import {
-  emptyGrid, emptyMarks, findActiveClue, isBlack, isSolved, nextCell, prevCell, setMark,
+  emptyGrid, emptyMarks, findActiveClue, firstWhiteCell, isBlack, isSolved, nextCell, prevCell, setMark,
 } from '../lib/puzzles/grid';
 import type { SavedProgress } from '../lib/puzzles/progress';
 import { CHECK_PENALTY_SECONDS, REVEAL_PENALTY_SECONDS } from './useTimer';
@@ -25,7 +25,7 @@ export function useCrossword(puzzle: Puzzle, { disabled, onComplete, onPenalty, 
   const [grid, setGrid] = useState<string[][]>(() => initial?.grid ?? emptyGrid(size));
 
   // Selected cell & direction
-  const [selectedCell, setSelectedCell] = useState<CellPosition>({ row: 0, col: 0 });
+  const [selectedCell, setSelectedCell] = useState<CellPosition>(() => firstWhiteCell(puzzle));
   const [direction, setDirection] = useState<Direction>('across');
 
   // Revealed cells show their answer and can't be changed (ADR 0008: +10s each)

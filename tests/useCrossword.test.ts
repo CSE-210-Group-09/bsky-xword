@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useCrossword } from '../hooks/useCrossword';
 import { CHECK_PENALTY_SECONDS, REVEAL_PENALTY_SECONDS } from '../hooks/useTimer';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
+import { parsePuzzle } from '../lib/puzzles/parse';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const answer = (row: number, col: number) => EASY_PUZZLE.solution[row][col];
 const whiteCells = EASY_PUZZLE.solution.flatMap((line, row) =>
@@ -217,5 +220,23 @@ describe('a finished grid is locked (ADR 0008: one attempt)', () => {
     press(answer(0, 0) === 'X' ? 'Y' : 'X');
     press('Backspace');
     expect(result.current.grid[0][0]).toBe(answer(0, 0));
+  });
+});
+
+describe('starting selection', () => {
+  it('starts on the first white square when the top-left square is black', () => {
+    const file = JSON.parse(readFileSync(resolve(__dirname, '../puzzles/2026-12-05.json'), 'utf8'));
+    const puzzle = parsePuzzle(file, '2026-12-05');
+    expect(puzzle.solution[0][0]).toBe('#');
+
+    const { result } = renderHook(() => useCrossword(puzzle, { disabled: false, onComplete: vi.fn() }));
+    expect(result.current.selectedCell).toEqual({ row: 0, col: 2 });
+    expect(result.current.activeClue?.answer).toBe('BIT');
+  });
+
+  it('starts top-left when that square is white', () => {
+    const { result } = setup();
+    expect(EASY_PUZZLE.solution[0][0]).not.toBe('#');
+    expect(result.current.selectedCell).toEqual({ row: 0, col: 0 });
   });
 });
