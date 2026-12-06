@@ -28,7 +28,7 @@ format from [Michael Nygard's ADRs](https://cognitect.com/blog/2011/11/15/docume
 | [0011](0011-browser-oauth-client.md) | Run the Bluesky OAuth client in the browser | Proposed |
 | [0012](0012-test-layers-and-playwright.md) | Three test layers, with Playwright for browser tests | Proposed |
 | [0013](0013-saved-progress-in-localstorage.md) | Save progress in localStorage, one key per puzzle date | Proposed |
-| [0014](0014-host-on-fly-io.md) | Host the app on one Fly.io machine | Proposed |
-| [0015](0015-sqlite-on-a-persistent-volume.md) | Keep SQLite on a persistent volume, backed up by daily snapshots | Proposed |
-| [0016](0016-docker-image-deployed-from-main.md) | Ship a Docker image, deployed from main by GitHub Actions after CI passes | Proposed |
+| [0014](0014-host-on-an-azure-vm.md) | Host the app on one Azure VM under Azure for Students | Accepted |
+| [0015](0015-sqlite-on-the-vm-disk.md) | Keep SQLite on the VM's managed disk, with daily on-box backups | Accepted |
+| [0016](0016-docker-image-shipped-over-ssh.md) | Build a Docker image in GitHub Actions and ship it to the VM over SSH | Accepted |
 | [0017](0017-puzzle-runway.md) | Keep a week of puzzles merged ahead, and warn when the runway runs short | Proposed |

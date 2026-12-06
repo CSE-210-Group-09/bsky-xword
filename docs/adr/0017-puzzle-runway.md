@@ -28,6 +28,10 @@ ADR 0007 stays in force. This ADR covers keeping it supplied once the app is liv
   - It opens an issue labeled `puzzles` when fewer than 7 remain, or comments on the open one.
   - It closes the issue once the runway is back to 7.
 - **Fill the gap before launch:** puzzles from launch day through at least launch + 7 must be merged before the first public deploy.
+  - The target end date is 2026-12-31 (ADR 0014).
+  - #83 (merged) covers 2026-12-06 to 2026-12-19, and #84 covers 2026-12-20 to 2026-12-31.
+  - With both merged, the runway reaches the end date, and the scheduled workflow only matters if the app keeps running into January.
+  - The workflow itself is not built yet.
 
 ## Consequences
 

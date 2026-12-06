@@ -63,7 +63,7 @@ This sends 5,000 requests per run at concurrency 10 or 100 and samples the serve
 
 Throughput and p99 were unchanged and there were no errors. Peak memory was **109 MB**, against a 96 MB heap.
 
-**Limit:** this is a proxy. A real 256 MB cap (a container or cgroup) couldn't be set on this machine, because there is no Docker or user systemd access. ADR 0014 therefore checks memory on the deployed machine (V1).
+**Limit:** this is a proxy. A real 256 MB cap (a container or cgroup) couldn't be set on this machine, because there is no Docker or user systemd access. ADR 0014 therefore checks memory on the deployed VM (V4).
 
 ## E3: how long Bluesky waits for our client metadata (source reading)
 
