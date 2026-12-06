@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-09",
+  "title": "Up North",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["SOME#", "TROLL", "ABOVE", "RISEN", "#TEST"],
+  "clues": {
+    "across": {
+      "SOME": "A few",
+      "TROLL": "Fairy-tale creature under a bridge",
+      "ABOVE": "Overhead",
+      "RISEN": "Like bread dough after a few hours",
+      "TEST": "Midterm or final"
+    },
+    "down": {
+      "STAR": "Topper for a holiday tree",
+      "ORBIT": "Path of the moon around Earth",
+      "MOOSE": "Large antlered animal of the north",
+      "ELVES": "Toy workshop helpers in a December legend",
+      "LENT": "Loaned"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-06",
+  "title": "Morning Light",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#WANT", "SOLAR", "AROSE", "FLUTE", "EDDY#"],
+  "clues": {
+    "across": {
+      "WANT": "Wish for",
+      "SOLAR": "Kind of panel on a sunny rooftop",
+      "AROSE": "Got out of bed",
+      "FLUTE": "Wind instrument held out to the side",
+      "EDDY": "Small whirlpool"
+    },
+    "down": {
+      "SAFE": "Out of danger",
+      "WORLD": "Globe",
+      "ALOUD": "How a bedtime story is usually read",
+      "NASTY": "Really unpleasant",
+      "TREE": "Something many people decorate this month"
+    }
+  }
+}

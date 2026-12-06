@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-19",
+  "title": "Carols",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#HELP", "MELEE", "OLIVE", "ALTER", "NOEL#"],
+  "clues": {
+    "across": {
+      "HELP": "\"Can someone ___ me?\"",
+      "MELEE": "Free-for-all brawl",
+      "OLIVE": "Martini garnish",
+      "ALTER": "Tailor, as a hem",
+      "NOEL": "Christmas carol word"
+    },
+    "down": {
+      "MOAN": "Groan",
+      "HELLO": "Phone greeting",
+      "ELITE": "Top-tier",
+      "LEVEL": "Flat and even",
+      "PEER": "Equal"
+    }
+  }
+}
