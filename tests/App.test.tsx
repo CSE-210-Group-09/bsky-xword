@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayPuzzle } from '../src/App';
 import { EASY_PUZZLE } from '../lib/puzzles/puzzleData';
@@ -113,7 +113,7 @@ describe('saved progress (#29)', () => {
     await act(async () => { vi.advanceTimersByTime(3000); });
 
     expect(container.querySelector('.timer-box')?.textContent).toContain('1:50');
-    await settle();
+    await act(async () => {});
     const myRow = container.querySelector('.leaderboard-item.is-current-user');
     expect(myRow?.querySelector('.user-time-pill')?.textContent).toBe('1:50');
   });
@@ -201,7 +201,7 @@ describe('publishing the result (#41)', () => {
     await settle();
     expect(screen.getByText(/Couldn't publish your result/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    fireEvent.click(within(screen.getByText(/Couldn't publish your result/)).getByRole('button', { name: 'Retry' }));
     await settle();
 
     expect(screen.getByText(/Result published/)).toBeTruthy();

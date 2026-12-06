@@ -473,6 +473,23 @@ body {
   border-radius: 10px;
 }
 
+.btn-refresh {
+  background: transparent;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  color: #facc15;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease-in-out;
+}
+
+.btn-refresh:hover {
+  background: rgba(250, 204, 21, 0.15);
+}
+
 .panel-content {
   padding: 22px 24px;
   display: flex;

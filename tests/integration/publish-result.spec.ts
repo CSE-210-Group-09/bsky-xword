@@ -38,7 +38,7 @@ test.describe('publishing the result (#41)', () => {
 
     await expect(page.getByText(/Couldn't publish your result/)).toBeVisible();
     fail = false;
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.locator('.publish-failed').getByRole('button', { name: 'Retry' }).click();
     await expect(page.getByText(/Result published/)).toBeVisible();
   });
 
