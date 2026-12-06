@@ -1,6 +1,5 @@
 // Story #70: see how your friends did on a live leaderboard (#43).
-// Written before the story's code (ADR 0012). The panel wording comes from #68;
-// the task's PR deletes the marker once #43 (and #68) are on this branch.
+// Written before the story's code (ADR 0012). The panel wording comes from #68.
 import { expect, test, type Page } from '@playwright/test';
 import { answer, startFreshPuzzle, typeAt, whiteCells } from './helpers';
 
@@ -19,7 +18,11 @@ async function finishPuzzle(page: Page) {
 }
 
 test.describe('live leaderboard (#43)', () => {
-  test.fail(() => true, 'Written before #43 (and #68); its PR deletes this line');
+  // Publishing (#41) succeeds, as it would against the real server.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/results', (route) => route.fulfill({ json: {} }));
+  });
+
 
   test('after finishing, the leaderboard shows the API entries for the player and today', async ({ page }) => {
     const requests: URL[] = [];
@@ -52,7 +55,7 @@ test.describe('live leaderboard (#43)', () => {
 
     await expect(page.getByText(/Couldn't load the leaderboard/)).toBeVisible();
     fail = false;
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.locator('.panel-content').getByRole('button', { name: 'Retry' }).click();
     await expect(page.locator('.leaderboard-item')).toHaveCount(3);
   });
 
@@ -65,6 +68,9 @@ test.describe('live leaderboard (#43)', () => {
     await startFreshPuzzle(page);
     await finishPuzzle(page);
     await page.getByRole('button', { name: 'Inspect Grid' }).click();
+    // Publishing triggers its own refetch; let it finish so it can't stand in for the tab's.
+    await expect(page.getByText(/Result published/)).toBeVisible();
+    await expect.poll(() => calls).toBeGreaterThanOrEqual(2);
     const before = calls;
     await page.getByRole('button', { name: /Friends Leaderboard/ }).click();
 

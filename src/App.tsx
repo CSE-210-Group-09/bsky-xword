@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
-import type { AuthUser, Clue, Direction, Friend, Puzzle, Tab } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import type { AuthUser, Clue, Direction, Puzzle, Tab } from '../types';
 import { useTodayPuzzle } from '../hooks/useTodayPuzzle';
 import { clearStaleProgress, loadProgress, PROGRESS_VERSION, saveProgress, type SavedProgress } from '../lib/puzzles/progress';
 import { emptyMarks } from '../lib/puzzles/grid';
 import type { ResultRecord } from '../lib/atproto/result';
-import { INITIAL_FRIENDS, CURRENT_USER } from '../lib/atproto/mockFriends';
 import { buildResultRecord, type ResultRepo } from '../lib/atproto/publish';
-import { getCurrentUserRank, rankLeaderboard } from '../lib/leaderboard';
 import { useCrossword } from '../hooks/useCrossword';
 import { useTimer } from '../hooks/useTimer';
 import { useAuth } from '../hooks/useAuth';
+import { useLeaderboard } from '../hooks/useLeaderboard';
 import { usePublishResult, type Fetcher } from '../hooks/usePublishResult';
 import { useRepoResult } from '../hooks/useRepoResult';
 import { Header } from '../components/layout/Header';
@@ -17,7 +16,7 @@ import { LoginGate } from '../components/layout/LoginGate';
 import { CurrentClueBar } from '../components/crossword/CurrentClueBar';
 import { Grid } from '../components/crossword/Grid';
 import { CluesPanel } from '../components/crossword/CluesPanel';
-import { LeaderboardPanel } from '../components/leaderboard/LeaderboardPanel';
+import { LeaderboardPanel, type LeaderboardStatus } from '../components/leaderboard/LeaderboardPanel';
 import { CompletionModal } from '../components/modals/CompletionModal';
 
 /** Loads today's puzzle from the server (ADR 0007), then hands it to the game. */
@@ -195,12 +194,26 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
     crossword.selectClue(clue, dir);
   };
   
-  // Mock leaderboard in the same shape as the API, until #43 fetches the real one
-  const leaderboard = useMemo(() => {
-    const userEntry: Friend = { ...CURRENT_USER, timeSeconds: userFirstScore };
-    return rankLeaderboard([...INITIAL_FRIENDS, userEntry]);
-  }, [userFirstScore]);
-  const currentUserRank = getCurrentUserRank(leaderboard);
+  // Friend times stay hidden until the player finishes (ADR 0009), so fetch only then.
+  const solved = userFirstScore !== null;
+  const leaderboard = useLeaderboard({ did: user?.did, date: puzzle.date, enabled: solved });
+  const leaderboardStatus: LeaderboardStatus =
+    leaderboard.status === 'ready' || leaderboard.status === 'error' ? leaderboard.status : 'loading';
+
+  // The first fetch can beat our own result into the index (#41), so fetch again once
+  // it is published: the player's row, the badge and the share rank then appear
+  // without reopening the panel.
+  const { refresh: refreshLeaderboard } = leaderboard;
+  useEffect(() => {
+    if (publisher.status === 'published') refreshLeaderboard();
+  }, [publisher.status, refreshLeaderboard]);
+
+  // Fetch again whenever the tab opens, so friends who finished since show up.
+  // Skip it while a fetch is already running (e.g. right after completion).
+  const openLeaderboard = () => {
+    setActiveTab('leaderboard');
+    if (leaderboard.status === 'ready' || leaderboard.status === 'error') leaderboard.refresh();
+  };
 
   return (
     <div className={`app-container ${locked ? 'app-locked' : ''}`} inert={locked}>
@@ -286,10 +299,10 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
             </button>
             <button
               className={`tab-btn ${activeTab === 'leaderboard' ? 'active' : ''}`}
-              onClick={() => setActiveTab('leaderboard')}
+              onClick={openLeaderboard}
             >
               👥 Friends Leaderboard
-              {currentUserRank !== null && <span className="tab-pill">#{currentUserRank}</span>}
+              {leaderboard.rank !== null && <span className="tab-pill">#{leaderboard.rank}</span>}
             </button>
           </div>
 
@@ -303,7 +316,12 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
               />
             )}
             {activeTab === 'leaderboard' && (
-              <LeaderboardPanel solved={userFirstScore !== null} status="ready" entries={leaderboard} />
+              <LeaderboardPanel
+                solved={solved}
+                status={leaderboardStatus}
+                entries={leaderboard.entries}
+                onRetry={leaderboard.refresh}
+              />
             )}
           </div>
         </div>
@@ -313,11 +331,12 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
         <CompletionModal
           puzzleDate={puzzle.date}
           secondsElapsed={timer.secondsElapsed}
-          currentUserRank={currentUserRank}
-          ranked={leaderboard}
+          currentUserRank={leaderboard.rank}
+          status={leaderboardStatus}
+          ranked={leaderboard.entries}
           onViewLeaderboard={() => {
             setShowModal(false);
-            setActiveTab('leaderboard');
+            openLeaderboard();
           }}
           onClose={() => setShowModal(false)}
         />
