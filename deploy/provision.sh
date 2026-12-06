@@ -1,11 +1,15 @@
 #!/bin/bash
 # Creates the VM (ADR 0014). Run once, in Azure Cloud Shell (Bash), from a
 # clone of this repo, signed in to the Azure for Students subscription.
-#   ./deploy/provision.sh <dns-label> [region]
+#   ./deploy/provision.sh <dns-label> [region] [size]
 # The site will be https://<dns-label>.<region>.cloudapp.azure.com
+# Azure for Students covers 750 hours a month of Standard_B1s or
+# Standard_B2ats_v2 (both x86). If one is out of capacity, try the other or
+# another region.
 set -euo pipefail
-label=${1:?usage: provision.sh <dns-label> [region]}
+label=${1:?usage: provision.sh <dns-label> [region] [size]}
 region=${2:-westus2}
+size=${3:-Standard_B1s}
 group=bsky-xword
 vm=xword
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,10 +18,13 @@ work=$(mktemp -d)
 ssh-keygen -q -t ed25519 -N '' -C bsky-xword-deploy -f "$work/deploy_key"
 sed "s|__DEPLOY_PUBKEY__|$(cat "$work/deploy_key.pub")|" "$here/cloud-init.yaml" > "$work/cloud-init.yaml"
 
-az group create --name "$group" --location "$region" --output none
+# The group only holds resources; it can sit in a different region from them.
+if [ "$(az group exists --name "$group")" != true ]; then
+  az group create --name "$group" --location "$region" --output none
+fi
 az vm create \
-  --resource-group "$group" --name "$vm" \
-  --image Ubuntu2404 --size Standard_B1s \
+  --resource-group "$group" --name "$vm" --location "$region" \
+  --image Ubuntu2404 --size "$size" \
   --admin-username azureuser --generate-ssh-keys \
   --public-ip-sku Standard --public-ip-address-dns-name "$label" \
   --storage-sku StandardSSD_LRS --os-disk-size-gb 30 \
