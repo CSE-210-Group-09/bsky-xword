@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-05",
+  "title": "Typeset",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##BIT", "#DATA", "LATEX", "ATOM#", "PEN##"],
+  "clues": {
+    "across": {
+      "BIT": "0 or 1, to a computer",
+      "DATA": "What a spreadsheet holds",
+      "LATEX": "Typesetting system beloved by thesis writers",
+      "ATOM": "Tiny building block of matter",
+      "PEN": "Ballpoint, for one"
+    },
+    "down": {
+      "LAP": "One trip around the track",
+      "DATE": "Dec. 5, for one",
+      "BATON": "Conductor's stick",
+      "ITEM": "Entry on a to-do list",
+      "TAX": "Sales ___"
+    }
+  }
+}
