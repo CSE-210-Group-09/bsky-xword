@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-21",
+  "title": "Bedtime",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#CASE", "ALPHA", "ROPES", "INLET", "DEEP#"],
+  "clues": {
+    "across": {
+      "CASE": "Detective's assignment",
+      "ALPHA": "First letter of the Greek alphabet",
+      "ROPES": "Learn the ___ (get the hang of things)",
+      "INLET": "Small bay",
+      "DEEP": "Like the ocean's trenches"
+    },
+    "down": {
+      "ARID": "Bone-dry",
+      "CLONE": "Exact copy",
+      "APPLE": "Teacher's gift, traditionally",
+      "SHEEP": "Animals counted at bedtime",
+      "EAST": "Where the sun rises"
+    }
+  }
+}

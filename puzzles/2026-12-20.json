@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-20",
+  "title": "Speak Up",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##SEE", "#STAY", "VOICE", "INCH#", "ASK##"],
+  "clues": {
+    "across": {
+      "SEE": "Understand, as in \"Oh, I ___\"",
+      "STAY": "Don't go",
+      "VOICE": "A singer's instrument",
+      "INCH": "One-twelfth of a foot",
+      "ASK": "Pose, as a question"
+    },
+    "down": {
+      "VIA": "By way of",
+      "SONS": "Male children",
+      "STICK": "Hockey player's tool",
+      "EACH": "Apiece",
+      "EYE": "Needle's opening"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-27",
+  "title": "Storytime",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##OUT", "#SURE", "MANGA", "ONCE#", "BEE##"],
+  "clues": {
+    "across": {
+      "OUT": "Not home",
+      "SURE": "Certain",
+      "MANGA": "Japanese comics",
+      "ONCE": "\"___ upon a time\"",
+      "BEE": "Honey maker"
+    },
+    "down": {
+      "MOB": "Crowd",
+      "SANE": "Of sound mind",
+      "OUNCE": "One-sixteenth of a pound",
+      "URGE": "Strong desire",
+      "TEA": "Earl Grey, e.g."
+    }
+  }
+}
