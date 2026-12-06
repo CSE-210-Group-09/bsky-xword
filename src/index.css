@@ -452,8 +452,8 @@ body {
   justify-content: center;
   gap: 8px;
   padding: 16px 20px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: #13141a;
+  border-bottom: 1px solid #1f222a;
 }
 
 .panel-header h2 {
@@ -461,7 +461,7 @@ body {
   font-weight: 800;
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  color: #4b5563;
+  color: #facc15;
 }
 
 .tab-pill {
@@ -541,7 +541,7 @@ body {
   justify-content: space-between;
   align-items: center;
   font-size: 14px;
-  color: var(--text-muted);
+  color: #111827;
 }
 
 /* placeholder, empty, loading and error states */
@@ -868,6 +868,87 @@ img.user-avatar {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.modal-content.completion-modal {
+  background: #0d0e12;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.completion-modal .modal-title {
+  color: #facc15;
+}
+
+.completion-modal .modal-subtitle {
+  color: #e5e7eb;
+}
+
+.completion-modal .stats-card {
+  background: #ffffff;
+  border: none;
+}
+
+.completion-modal .stat-label {
+  color: #4b5563;
+}
+
+.completion-modal .stat-value {
+  color: #111827;
+}
+
+.completion-modal .modal-leaderboard-card {
+  background: #121319;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.completion-modal .modal-lb-title {
+  color: #facc15;
+}
+
+.completion-modal .modal-lb-row {
+  background: #ffffff;
+  color: #111827;
+  border: none;
+}
+
+.completion-modal .modal-lb-row.highlight-user {
+  background: #eff6ff;
+  box-shadow: 0 0 0 2.5px #3b82f6;
+}
+
+.completion-modal .modal-lb-rank {
+  color: #111827;
+}
+
+.completion-modal .you-tag {
+  background: #111827;
+  color: #ffffff;
+}
+
+.completion-modal .btn-primary {
+  background: #facc15;
+  color: #111827;
+  font-weight: 700;
+}
+
+.completion-modal .btn-primary:hover {
+  background: #eab308;
+}
+
+.completion-modal .btn-secondary {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.completion-modal .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.completion-modal .share-error {
+  color: #f87171;
 }
 
 /* Loading, no-puzzle and error screens before a puzzle is available (#35) */
