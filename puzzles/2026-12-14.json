@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-14",
+  "title": "Secondhand",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##MAY", "#VICE", "TAXIS", "USED#", "BED##"],
+  "clues": {
+    "across": {
+      "MAY": "Month before June",
+      "VICE": "Bad habit",
+      "TAXIS": "Yellow cabs",
+      "USED": "Secondhand",
+      "BED": "Place to sleep"
+    },
+    "down": {
+      "TUB": "Bathroom fixture",
+      "VASE": "Holder for flowers",
+      "MIXED": "Stirred together",
+      "ACID": "Lemon juice, chemically speaking",
+      "YES": "Opposite of no"
+    }
+  }
+}

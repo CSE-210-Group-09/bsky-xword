@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-08",
+  "title": "Plot Twist",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["##WHY", "#SHOE", "TWIST", "WATT#", "ONE##"],
+  "clues": {
+    "across": {
+      "WHY": "Toddler's favorite question",
+      "SHOE": "Sneaker or sandal",
+      "TWIST": "Surprise turn in a story",
+      "WATT": "Unit printed on a light bulb box",
+      "ONE": "Smallest positive whole number"
+    },
+    "down": {
+      "TWO": "Number of people in a duet",
+      "SWAN": "Graceful bird on a pond",
+      "WHITE": "Color of fresh snow",
+      "HOST": "Person throwing the party",
+      "YET": "So far"
+    }
+  }
+}

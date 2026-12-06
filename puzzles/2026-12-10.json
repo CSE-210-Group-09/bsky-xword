@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-10",
+  "title": "Relay",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#PAY#", "BELOW", "ARGUE", "GIANT", "#LEG#"],
+  "clues": {
+    "across": {
+      "PAY": "Settle the bill",
+      "BELOW": "Underneath",
+      "ARGUE": "Debate heatedly",
+      "GIANT": "Huge",
+      "LEG": "One part of a relay race"
+    },
+    "down": {
+      "BAG": "Grocery carrier",
+      "PERIL": "Serious danger",
+      "ALGAE": "Green growth on a pond",
+      "YOUNG": "Not old",
+      "WET": "Soaked"
+    }
+  }
+}

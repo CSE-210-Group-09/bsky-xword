@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-15",
+  "title": "Roll Call",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#MUCH", "BATHE", "ENTER", "NIECE", "DARK#"],
+  "clues": {
+    "across": {
+      "MUCH": "A lot",
+      "BATHE": "Wash up in the tub",
+      "ENTER": "Key pressed to submit",
+      "NIECE": "Sister's daughter",
+      "DARK": "Without light"
+    },
+    "down": {
+      "BEND": "Curve in the road",
+      "MANIA": "Craze",
+      "UTTER": "Say",
+      "CHECK": "Chess threat to the king",
+      "HERE": "Answer at roll call"
+    }
+  }
+}

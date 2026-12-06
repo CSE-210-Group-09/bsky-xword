@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-11",
+  "title": "Pants on Fire",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["GOT##", "EVIL#", "MERIT", "#REAR", "##DRY"],
+  "clues": {
+    "across": {
+      "GOT": "Received",
+      "EVIL": "Villainous",
+      "MERIT": "Deserve",
+      "REAR": "Back end",
+      "DRY": "Like a desert"
+    },
+    "down": {
+      "GEM": "Ruby or emerald",
+      "OVER": "Finished",
+      "TIRED": "Ready for a nap",
+      "LIAR": "Person whose pants are on fire, in a playground taunt",
+      "TRY": "Give it a shot"
+    }
+  }
+}
