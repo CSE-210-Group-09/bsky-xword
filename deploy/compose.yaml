@@ -1,0 +1,32 @@
+# Runs on the VM (ADR 0014). deploy.yml copies this file and the Caddyfile to
+# /srv/xword and loads the image it built, so nothing here pulls from a registry.
+services:
+  app:
+    image: bsky-xword:current
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: https://${SITE_HOST}
+    volumes:
+      - /srv/xword/data:/data
+    mem_limit: 384m
+    expose:
+      - "3001"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,51 @@
+#cloud-config
+# First-boot setup for the VM (ADR 0014). provision.sh fills in the deploy key.
+package_update: true
+package_upgrade: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - sqlite3
+  - unattended-upgrades
+
+users:
+  - default
+  - name: deploy
+    groups: [docker]
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - __DEPLOY_PUBKEY__
+
+write_files:
+  # Daily online backup of the results index, kept for 7 days (ADR 0015).
+  - path: /usr/local/bin/xword-backup
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+      src=/srv/xword/data/xword.db
+      dir=/srv/xword/backups
+      [ -f "$src" ] || exit 0
+      sqlite3 "$src" ".backup '$dir/xword-$(date -u +%F).db'"
+      find "$dir" -name 'xword-*.db' -mtime +7 -delete
+  # 10:15 UTC is 2:15 in the morning Pacific time.
+  - path: /etc/cron.d/xword-backup
+    content: |
+      15 10 * * * root /usr/local/bin/xword-backup
+  # The local log driver rotates container logs, so they can't fill the disk.
+  - path: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "local"}
+
+swap:
+  filename: /swapfile
+  size: 1G
+
+runcmd:
+  - mkdir -p /srv/xword/data /srv/xword/backups
+  # The app runs as the image's node user, uid 1000.
+  - chown 1000:1000 /srv/xword/data
+  - chown deploy:deploy /srv/xword
+  - chmod 700 /srv/xword/backups
+  - systemctl enable docker
+  - systemctl restart docker

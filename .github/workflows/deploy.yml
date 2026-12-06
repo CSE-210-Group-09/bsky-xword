@@ -1,0 +1,61 @@
+name: Deploy
+
+# Ships main to the VM once CI has passed on it (ADR 0016). Does nothing until
+# the DEPLOY_HOST variable is set, so it is safe to merge before the VM exists.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_HOST != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Build and smoke-test the image
+        run: |
+          docker build --tag "bsky-xword:$SHA" .
+          deploy/smoke.sh "bsky-xword:$SHA"
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy the image and config to the VM
+        run: |
+          scp deploy/compose.yaml deploy/Caddyfile deploy/release.sh "deploy@$HOST:/srv/xword/"
+          ssh "deploy@$HOST" "printf 'SITE_HOST=%s\n' '$HOST' > /srv/xword/.env"
+          docker save "bsky-xword:$SHA" | gzip | ssh "deploy@$HOST" 'gunzip | docker load'
+
+      - name: Switch to the new image
+        run: ssh "deploy@$HOST" "sh /srv/xword/release.sh '$SHA'"
+
+      - name: Check the live site
+        run: |
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "https://$HOST/api/health"
+          curl -fsS "https://$HOST/client-metadata.json" | grep -q "\"client_id\":\"https://$HOST/client-metadata.json\""
+          echo "live: https://$HOST"
