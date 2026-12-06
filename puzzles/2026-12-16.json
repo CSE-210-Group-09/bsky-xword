@@ -1,0 +1,22 @@
+{
+  "id": "mini-2026-12-16",
+  "title": "Floating",
+  "author": "Pranav Soma (AI-assisted)",
+  "grid": ["#USE#", "PLANE", "OTTER", "PRIMA", "#ANY#"],
+  "clues": {
+    "across": {
+      "USE": "Employ",
+      "PLANE": "Jet",
+      "OTTER": "Playful animal that floats on its back",
+      "PRIMA": "___ ballerina",
+      "ANY": "Even one"
+    },
+    "down": {
+      "POP": "Soda, in much of the Midwest",
+      "ULTRA": "Prefix with violet",
+      "SATIN": "Glossy fabric",
+      "ENEMY": "Foe",
+      "ERA": "Period of history"
+    }
+  }
+}
