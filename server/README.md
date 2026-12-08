@@ -1,8 +1,9 @@
 # API server
 
 Use Node 22.12 or later. Copy `.env.example` to `.env` to customize `PORT`,
-`DB_PATH`, and `PUBLIC_URL`. `DB_PATH` is reserved for the database module in #39;
-this skeleton does not create a database. Relative paths resolve from the repository root.
+`DB_PATH`, `PUBLIC_URL`, `APPVIEW_URL`, and `PUZZLES_DIR`. The server opens the
+SQLite database at `DB_PATH` on startup and runs its migrations. Relative paths
+resolve from the repository root.
 
 `npm run dev` starts the Express API on port 3001 and Vite on port 3000.
 Vite proxies `/api` to the configured API port. `npm run build` typechecks
@@ -16,7 +17,7 @@ API failures use `{ "error": { "code": "NOT_FOUND", "message": "..." } }`
 with an appropriate HTTP status. Internal error details are never returned.
 
 Run `npm run test:server` for configuration, health, static routing, and error
-checks. CI's `npm run build` also compiles the server after #21 is merged.
+checks. CI's `npm run build` also compiles the server.
 
 ## POST /api/results
 

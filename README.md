@@ -2,11 +2,13 @@
 
 A daily 5x5 mini crossword built on the **AT Protocol (Bluesky)**. Players log in with Bluesky, solve the day's mini, and compare times on a leaderboard made up of the accounts they follow. Results are saved as records in each player's own AT Protocol repository.
 
+- **Live app:** https://bsky-xword.westus2.cloudapp.azure.com
 - **Project board:** [bsky-xword MVP](https://github.com/orgs/CSE-210-Group-09/projects/4)
 - **Design decisions:** [`docs/adr/`](docs/adr/README.md)
 - **MVP requirements:** [`proposal/updated-MVP-requirements.md`](proposal/updated-MVP-requirements.md)
+- **Deployment runbook:** [`docs/deployment/README.md`](docs/deployment/README.md)
 
-> **Status:** early development. The repo currently contains a frontend-only prototype (Vite + React) with a single hard-coded puzzle and mock leaderboard data. The backend, Bluesky login, and result publishing are tracked as issues on the project board.
+> **Status:** the MVP is built and deployed: daily puzzle, Bluesky login, result publishing, and the friends leaderboard. Puzzles are scheduled through 2026-12-31. Remaining work, including the three-account acceptance test ([#45](https://github.com/CSE-210-Group-09/bsky-xword/issues/45)), is on the project board.
 
 ---
 
@@ -32,7 +34,7 @@ Gameplay rules: progress is saved in the browser; one attempt per puzzle, and th
 Browser (Vite + React SPA)
   ├─ Bluesky OAuth ───────────────► user's PDS
   ├─ write result record ─────────► user's PDS  (io.github.cse-210-group-09.xword.result)
-  └─ /api ──► Node server (Hono or Express)
+  └─ /api ──► Node server (Express; also serves the built SPA and /client-metadata.json in production)
                 ├─ GET  /api/puzzle/today     reads puzzles/YYYY-MM-DD.json
                 ├─ POST /api/results          fetches the record from the user's PDS, validates, indexes
                 ├─ GET  /api/leaderboard      getFollows (public AppView) ∩ indexed results
@@ -50,35 +52,43 @@ Browser (Vite + React SPA)
 | Gameplay | Browser-saved progress, one attempt, +10s reveal / +30s check | [0008](docs/adr/0008-gameplay-rules.md) |
 | Leaderboard | Self + followed accounts, solvers only | [0009](docs/adr/0009-friends-leaderboard.md) |
 | Sharing | Time, rank, and link via Bluesky compose intent or clipboard | [0010](docs/adr/0010-share-format.md) |
+| OAuth client | Runs in the browser; the server never sees tokens | [0011](docs/adr/0011-browser-oauth-client.md) |
+| Testing | Unit (Vitest), integration and end-to-end (Playwright) | [0012](docs/adr/0012-test-layers-and-playwright.md) |
+| Saved progress | `localStorage`, one key per puzzle date and player | [0013](docs/adr/0013-saved-progress-in-localstorage.md) |
+| Hosting | One Azure VM under Azure for Students | [0014](docs/adr/0014-host-on-an-azure-vm.md) |
+| Production data | SQLite on the VM's disk, with daily backups | [0015](docs/adr/0015-sqlite-on-the-vm-disk.md) |
+| Deployment | Docker image built in GitHub Actions, shipped over SSH | [0016](docs/adr/0016-docker-image-shipped-over-ssh.md) |
+| Puzzle runway | Keep a week of puzzles merged ahead (the warning workflow is not built yet) | [0017](docs/adr/0017-puzzle-runway.md) |
 
-Open decisions (hosting, browser vs server OAuth client) are listed in the ADRs and resolved through their issues.
+Each ADR's status is listed in the [ADR index](docs/adr/README.md).
 
 ---
 
 ## Repository structure
 
-Directories marked *(planned)* do not exist yet or are empty placeholders; see the linked issue.
-
 ```text
 bsky-xword/
-├── src/                 # Vite entry point and the current prototype (App.tsx)
-├── components/          # React components (planned split of App.tsx, #20)
-│   ├── crossword/       #   grid, cells, clue list, reveal/check controls
+├── src/                 # Vite entry point, App.tsx, styles, component tests
+├── components/          # React components
+│   ├── crossword/       #   grid, cells, current clue, clue list
 │   ├── layout/          #   header, login gate
 │   ├── leaderboard/     #   friends leaderboard
-│   ├── modals/          #   completion modal
-│   └── timer/           #   timer display and penalty feedback
-├── hooks/               # useCrossword, useTimer, useAuth, ... (planned, #20)
+│   └── modals/          #   completion modal, share buttons
+├── hooks/               # puzzle, timer, auth, leaderboard, and publishing hooks
 ├── lib/
-│   ├── atproto/         # Bluesky/AT Protocol helpers (currently mock friends data)
-│   ├── db/              # SQLite access (planned, #39)
-│   └── puzzles/         # puzzle parsing/validation (currently a hard-coded test puzzle)
+│   ├── atproto/         # OAuth, result records, publishing, AppView and PDS reads
+│   ├── db/              # SQLite access and migrations
+│   └── puzzles/         # puzzle parsing, "today", saved progress
+├── server/              # Express API (see server/README.md)
 ├── types/               # shared TypeScript types
-├── app/api/             # placeholder; the server location is decided in #33
-├── puzzles/             # daily puzzle files, YYYY-MM-DD.json (planned, #24)
-├── lexicons/            # AT Protocol Lexicon for result records (planned, #38)
+├── puzzles/             # daily puzzle files, YYYY-MM-DD.json (see puzzles/README.md)
+├── lexicons/            # AT Protocol Lexicon for result records
+├── tests/               # unit tests, server and database smoke tests, Playwright specs
+├── scripts/             # puzzle validation and build helpers
+├── deploy/              # VM provisioning, Compose, Caddy, release and smoke scripts
 ├── data/                # local SQLite database (gitignored)
-├── docs/adr/            # architecture decision records
+├── docs/                # ADRs, deployment runbook, OAuth and result record notes
+├── spikes/              # throwaway experiments
 └── proposal/            # requirements; refined-proposal.md is superseded (Crosshare plan)
 ```
 
@@ -86,17 +96,22 @@ bsky-xword/
 
 ## Running locally
 
+Use Node.js 24 LTS, as CI and the production image do.
+
 ```bash
 npm install
-npm run dev        # http://127.0.0.1:3000 (Bluesky login needs the IP; see docs/oauth.md)
+npm run dev        # app on http://127.0.0.1:3000, API on port 3001
 ```
+
+Open the IP address, not `localhost`: Bluesky login needs it (see [`docs/oauth.md`](docs/oauth.md)). No configuration is required; to change defaults, copy `.env.example` to `.env`.
 
 Other scripts:
 
 ```bash
-npm run typecheck  # TypeScript checks
-npm run build      # typecheck + production build
-npm run preview    # serve the production build
+npm run typecheck        # TypeScript checks
+npm run build            # typecheck + production build of the app and server
+npm start                # after a build: serve the app and API from one port
+npm run validate-puzzles # check every file in puzzles/
 ```
 
 Use dedicated Bluesky test accounts, not personal accounts, when testing login and result publishing. To work without an account, run `VITE_AUTH_MODE=mock npm run dev`. Login setup, including production, is in [`docs/oauth.md`](docs/oauth.md).
@@ -111,11 +126,13 @@ Use dedicated Bluesky test accounts, not personal accounts, when testing login a
 
 ## Running tests
 
-Use Node.js 24 LTS, then install dependencies with `npm ci`.
+Install dependencies with `npm ci`.
 
 ```bash
-npm test           # run the test suite once
-npm run test:watch # rerun tests while editing
+npm test            # run the Vitest suite once
+npm run test:watch  # rerun tests while editing
+npm run test:server # API smoke tests
+npm run test:db     # database smoke tests
 npm run typecheck
 npm run build
 ```
@@ -138,10 +155,17 @@ integration spec first on the story branch, and end-to-end tests ahead of the
 stories they need. A test written before its feature is marked `test.fail(...)`
 with the issue number; the PR that makes it pass deletes the marker.
 
-GitHub Actions runs dependency installation, type checking, the production build,
-and tests for every pull request and push to `main`. A failed assertion fails the
-CI job. Puzzle file validation also runs once `validate-puzzles` is available, and
-the Playwright integration and end-to-end tests run after the unit tests.
+For every pull request and push to `main`, the CI workflow installs dependencies,
+type checks, builds, runs the Vitest, server, and database tests, validates the
+puzzle files, and runs the Playwright integration and end-to-end tests. A separate
+Image workflow builds the production Docker image and smoke-tests it.
+
+## Deployment
+
+When CI passes on `main`, the Deploy workflow ships that commit to the live site.
+This includes new puzzles, so merge a puzzle file before its Pacific date.
+Rollback, backups, and VM access are covered in the
+[deployment runbook](docs/deployment/README.md).
 
 ## Results database
 
