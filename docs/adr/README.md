@@ -21,7 +21,7 @@ format from [Michael Nygard's ADRs](https://cognitect.com/blog/2011/11/15/docume
 | [0004](0004-bluesky-oauth.md) | Authenticate with Bluesky OAuth | Accepted |
 | [0005](0005-results-as-atproto-records.md) | Store results as AT Protocol records, indexed in SQLite | Accepted |
 | [0006](0006-trust-client-reported-results.md) | Trust client-reported results for the MVP | Accepted |
-| [0007](0007-daily-puzzle-supply.md) | Daily puzzle supply from date-named files with a fallback | Accepted |
+| [0007](0007-daily-puzzle-supply.md) | Daily puzzle supply from date-named files, with no fallback | Accepted |
 | [0008](0008-gameplay-rules.md) | Gameplay rules: progress, attempts, and penalties | Accepted |
 | [0009](0009-friends-leaderboard.md) | Friends leaderboard composition | Accepted |
 | [0010](0010-share-format.md) | Share format | Accepted |

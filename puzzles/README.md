@@ -31,6 +31,6 @@ errors, and exits unsuccessfully if any file is invalid. CI runs the same comman
 through the workflow added in #21. The script uses Node's TypeScript stripping;
 the application itself continues to use Vite and TypeScript.
 
-The converted prototype fixture is dated 2026-11-18. `puzzleData.ts` still exports
-`EASY_PUZZLE` for the current UI; choosing today's puzzle through the API is #34
-and #35. There is no fallback puzzle in the daily API contract.
+The app loads today's puzzle from `GET /api/puzzle/today`; there is no fallback
+puzzle. `2026-11-18.json` is also a test fixture, exported as `EASY_PUZZLE` from
+`lib/puzzles/puzzleData.ts`.
