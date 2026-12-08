@@ -838,8 +838,8 @@ img.user-avatar {
 }
 
 .modal-lb-row.highlight-user {
-  background: #eff6ff;
-  border-color: #3b82f6;
+  background: var(--cell-highlight);
+  border-color: #facc15;
   font-weight: 700;
 }
 
@@ -924,8 +924,8 @@ img.user-avatar {
 }
 
 .completion-modal .modal-lb-row.highlight-user {
-  background: #eff6ff;
-  box-shadow: 0 0 0 2.5px #3b82f6;
+  background: var(--cell-highlight);
+  box-shadow: 0 0 0 2.5px #facc15;
 }
 
 .completion-modal .modal-lb-rank {
