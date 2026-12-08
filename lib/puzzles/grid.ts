@@ -90,3 +90,34 @@ export function findActiveClue(puzzle: Puzzle, cell: CellPosition, dir: Directio
   const list = puzzle.clues[dir];
   return list.find((clue) => isCellInClue(clue, dir, cell.row, cell.col)) || list[0];
 }
+
+/** The word's cells, from its first square to its last. */
+function clueCells(clue: Clue, dir: Direction): CellPosition[] {
+  return Array.from({ length: clue.length }, (_, i) =>
+    dir === 'across' ? { row: clue.row, col: clue.col + i } : { row: clue.row + i, col: clue.col });
+}
+
+/** Where the cursor goes on moving to a word: its first empty square, or its first square if full. */
+export function entryCell(clue: Clue, dir: Direction, grid: string[][]): CellPosition {
+  const cells = clueCells(clue, dir);
+  return cells.find(({ row, col }) => grid[row][col] === '') ?? cells[0];
+}
+
+/**
+ * The word `step` places along the clue list (1 forward, -1 back), running Across then Down
+ * and wrapping around. Full words are skipped unless every word is full.
+ */
+export function adjacentClue(
+  puzzle: Puzzle, clue: Clue, dir: Direction, grid: string[][], step: 1 | -1,
+): { clue: Clue; direction: Direction } {
+  const words = (['across', 'down'] as const).flatMap((direction) =>
+    puzzle.clues[direction].map((c) => ({ clue: c, direction })));
+  const start = words.findIndex((word) => word.direction === dir && word.clue.number === clue.number);
+  const wordAt = (offset: number) => words[(start + step * offset + words.length) % words.length];
+
+  for (let offset = 1; offset <= words.length; offset++) {
+    const word = wordAt(offset);
+    if (clueCells(word.clue, word.direction).some(({ row, col }) => grid[row][col] === '')) return word;
+  }
+  return wordAt(1);
+}
