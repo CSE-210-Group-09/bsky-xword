@@ -231,14 +231,14 @@ describe('publishing the result (#41)', () => {
     solve(container);
     await settle();
     expect(leaderboardFetch).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('.tab-pill')).toBeNull();
+    expect(container.querySelector('.leaderboard-item.is-current-user')).toBeNull();
 
     release();
     await settle();
 
     expect(screen.getByText(/Result published/)).toBeTruthy();
     expect(leaderboardFetch).toHaveBeenCalledTimes(2);
-    expect(container.querySelector('.tab-pill')?.textContent).toBe('#2');
+    expect(container.querySelector('.leaderboard-item.is-current-user')?.textContent).toContain('tester.bsky.social');
   });
 
   it('opens finished, with no new publish, when the account already has today\'s result', async () => {

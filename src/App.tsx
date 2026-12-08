@@ -303,7 +303,6 @@ function Game({ puzzle, user, locked, onLogout, repoResult, repo, fetcher }: Gam
         <section className="side-panel leaderboard-panel" aria-label="Friends Leaderboard">
           <div className="panel-header">
             <h2>FRIENDS LEADERBOARD</h2>
-            {leaderboard.rank !== null && <span className="tab-pill">#{leaderboard.rank}</span>}
             {solved && (
               <button
                 type="button"
