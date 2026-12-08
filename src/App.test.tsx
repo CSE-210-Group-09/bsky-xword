@@ -121,7 +121,8 @@ describe('friends leaderboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Grid' }));
     await settle();
 
-    expect(leaderboardPanel(container).textContent).toContain('#2');
+    expect(leaderboardPanel(container).querySelector('.leaderboard-item.is-current-user .rank-2')?.textContent).toBe('🥈');
+    expect(leaderboardPanel(container).textContent).toContain('YOU');
     expect(screen.getByText('@alice.bsky.social')).toBeTruthy();
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('did=did%3Aplc%3Amock-tester.bsky.social');
   });
