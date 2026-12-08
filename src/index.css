@@ -534,10 +534,12 @@ body {
   background: #f3f4f6;
 }
 
+/* Highlight without changing the text's size: bold text and a real border both
+   reflow the clue, which made the panel jump sideways on long clues. */
 .clue-item.active {
   background: var(--cell-highlight);
-  font-weight: 600;
-  border-left: 3px solid #eab308;
+  box-shadow: inset 3px 0 0 #eab308;
+  color: #111;
 }
 
 .clue-number {
