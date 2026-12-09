@@ -77,10 +77,10 @@ Terms were checked on 2026-12-05. They change, so recheck them before relying on
 | V1 | The image builds and passes `deploy/smoke.sh` in CI: health, SPA, `client_id`, and the database surviving a new container | **Pass** (Image workflow, and inside Deploy) |
 | V2 | First deploy from GitHub Actions, ending in the live check | **Pass**, 2026-12-06 00:39 UTC |
 | V3 | External checks against the live URL | **Pass**, details below |
-| V4 | Memory over the first week (`docker stats` on the VM), no out-of-memory restarts | Pending. If peak memory goes above about 600 MB, revisit |
-| V5 | #44's persistence criterion: index a real result, redeploy, restart the VM, and the result is still on the leaderboard | Pending; needs a published result |
+| V4 | Memory over the first week (`docker stats` on the VM), no out-of-memory restarts | **Pass so far** (2026-12-09, VM up 3 days): no kernel OOM kills, no container restarts or cgroup OOM events. App peak 76 MiB since its last deploy (each deploy starts a new container), Caddy peak 64 MiB over 3 days, 569 MB still available on the host. Recheck on 2026-12-13 for the full week |
+| V5 | #44's persistence criterion: index a real result, redeploy, restart the VM, and the result is still on the leaderboard | **Redeploy: pass.** Results indexed at 2026-12-06 00:54 UTC were still in the database after five later deploys (the last on 2026-12-08 22:54 UTC). **VM restart: pending** (`az vm restart -g bsky-xword -n xword`, then recheck) |
 | V6 | Cost in Cost Management after 48 hours | Pending. Expect a few dollars a month of credit for the IP and the disk |
-| V7 | #44's main criterion: a test account logs in, solves, publishes and sees the leaderboard on the live URL | Pending. Possible from 2026-12-06 Pacific, when the first scheduled puzzle exists |
+| V7 | #44's main criterion: a test account logs in, solves, publishes and sees the leaderboard on the live URL | **Publishing: pass.** Six results are indexed for 2026-12-05 and 2026-12-08, and `POST /api/results` only indexes a record it has fetched and validated from the player's PDS. Seeing the live leaderboard still needs a tester's confirmation |
 
 V3 details:
 - `GET /api/health` returns 200.
