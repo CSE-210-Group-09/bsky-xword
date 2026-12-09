@@ -1,6 +1,6 @@
 # 0011. Run the Bluesky OAuth client in the browser
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-18
 
 ## Context

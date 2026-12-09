@@ -1,6 +1,6 @@
 # 0012. Three test layers, with Playwright for browser tests
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-23
 
 ## Context

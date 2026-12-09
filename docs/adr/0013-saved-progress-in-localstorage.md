@@ -1,6 +1,6 @@
 # 0013. Save progress in localStorage, one key per puzzle date
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-23
 
 ## Context
