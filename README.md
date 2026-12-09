@@ -58,7 +58,7 @@ Browser (Vite + React SPA)
 | Hosting | One Azure VM under Azure for Students | [0014](docs/adr/0014-host-on-an-azure-vm.md) |
 | Production data | SQLite on the VM's disk, with daily backups | [0015](docs/adr/0015-sqlite-on-the-vm-disk.md) |
 | Deployment | Docker image built in GitHub Actions, shipped over SSH | [0016](docs/adr/0016-docker-image-shipped-over-ssh.md) |
-| Puzzle runway | Keep a week of puzzles merged ahead (the warning workflow is not built yet) | [0017](docs/adr/0017-puzzle-runway.md) |
+| Puzzle runway | Keep a week of puzzles merged ahead; puzzles run through 2026-12-31 | [0017](docs/adr/0017-puzzle-runway.md) |
 
 Each ADR's status is listed in the [ADR index](docs/adr/README.md).
 
