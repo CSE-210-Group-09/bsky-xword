@@ -2,7 +2,7 @@
   "name": "bsky-xword",
   "version": "1.0.0",
   "type": "module",
-  "description": "Crossword prototype for AT Protocol",
+  "description": "Daily mini crossword built on the AT Protocol",
   "scripts": {
     "dev": "concurrently --kill-others -n api,web \"npm:dev:server\" \"npm:dev:client\"",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.test.json",

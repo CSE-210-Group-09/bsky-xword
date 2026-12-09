@@ -1,17 +1,26 @@
-// End-to-end: the whole daily flow from the MVP (README), as one player sees it.
-// Written ahead of the stories it needs (ADR 0012), so it is marked as expected to
-// fail. When every step works, Playwright reports it as unexpectedly passing, which
-// is the signal to delete the test.fail line.
+// End-to-end: the whole daily flow from the MVP (README), as one player sees it (ADR 0012).
+// Login is the mock (playwright.config.ts). A mock account has no repo or follows, so
+// publishing and the leaderboard are answered here; the server smoke tests cover those APIs.
 import { expect, test } from '@playwright/test';
-import { answer, cell, letterAt, timerSeconds, typeAt, whiteCells } from '../integration/helpers';
+import { answer, cell, letterAt, PUZZLE_DATE, timerSeconds, typeAt, whiteCells } from '../integration/helpers';
 
-test('a player logs in, solves the mini with help, and sees and shares their result', async ({ page }) => {
-  test.fail(true, 'Needs the login gate (#32), today\'s puzzle from the API (#35), publishing (#41), '
-    + 'the leaderboard UI (#43) and sharing (#31) on main');
+const PLAYER = 'did:plc:mock-tester.bsky.social';
+
+test('a player logs in, solves the mini with help, and sees and shares their result', async ({ page, context }) => {
+  // The real server serves the puzzle, pinned to the fixture's date so the answers are known.
+  await page.route('**/api/puzzle/today', (route) =>
+    route.continue({ url: `${route.request().url()}?date=${PUZZLE_DATE}` }));
+  await page.route('**/api/results', (route) => route.fulfill({ json: {} }));
+  await page.route('**/api/leaderboard*', (route) => route.fulfill({
+    json: {
+      date: PUZZLE_DATE,
+      entries: [{ did: PLAYER, handle: 'tester.bsky.social', timeSeconds: 40, rank: 1, isCurrentUser: true }],
+    },
+  }));
+  // Keep the share popup off the real Bluesky.
+  await context.route('https://bsky.app/**', (route) => route.fulfill({ body: 'composer' }));
 
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
 
   // Logged out: the page is blurred behind a Bluesky login popup.
   const gate = page.getByRole('dialog', { name: 'Log in to play' });
@@ -40,8 +49,8 @@ test('a player logs in, solves the mini with help, and sees and shares their res
   // The friends leaderboard comes from the API and includes this player.
   await expect(page.locator('.leaderboard-panel').getByText('@tester.bsky.social')).toBeVisible();
 
-  // Sharing opens the Bluesky composer with a spoiler-free post.
+  // Sharing opens the Bluesky composer.
   const compose = page.waitForEvent('popup');
-  await page.getByRole('button', { name: /Share to Bluesky/ }).click();
-  expect((await compose).url()).toContain('bsky.app/intent/compose');
+  await page.getByRole('link', { name: 'Share to Bluesky' }).click();
+  await expect(await compose).toHaveURL(/bsky\.app\/intent\/compose\?text=/);
 });

@@ -22,7 +22,7 @@ Expect to log in again about once a day in development; loopback sessions are sh
 VITE_AUTH_MODE=mock npm run dev
 ```
 
-Any handle logs in instantly as `did:plc:mock-<handle>`, and the dev server stays on `localhost:3000`. Vitest always uses this mode, and the Playwright story tests should too: add `env: { VITE_AUTH_MODE: 'mock' }` to `webServer` in `playwright.config.ts`. Never set it for a production build.
+Any handle logs in instantly as `did:plc:mock-<handle>`, and the dev server stays on `localhost:3000`. Vitest and the Playwright tests always use this mode (`playwright.config.ts` sets it for the dev server). Never set it for a production build.
 
 ## Production (for the deployment issue, #44)
 
