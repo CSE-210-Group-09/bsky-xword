@@ -240,3 +240,107 @@ describe('starting selection', () => {
     expect(result.current.selectedCell).toEqual({ row: 0, col: 0 });
   });
 });
+
+describe('moving between words (#95)', () => {
+  // CHEF# / RAVER / ABODE / BIKES / #TEXT
+  const { across, down } = EASY_PUZZLE.clues;
+  type Result = ReturnType<typeof setup>['result'];
+
+  const tab = (shiftKey = false) => act(() => { fireEvent.keyDown(window, { key: 'Tab', shiftKey }); });
+  const typeAt = (result: Result, row: number, col: number) => {
+    act(() => result.current.selectCell(row, col));
+    press(answer(row, col));
+  };
+  const expectAt = (result: Result, direction: 'across' | 'down', row: number, col: number) => {
+    expect(result.current.direction).toBe(direction);
+    expect(result.current.selectedCell).toEqual({ row, col });
+  };
+
+  it('moves to the next word with Tab and the previous one with Shift+Tab', () => {
+    const { result } = setup();
+    tab();
+    expectAt(result, 'across', 1, 0);
+    tab();
+    expectAt(result, 'across', 2, 0);
+    tab(true);
+    expectAt(result, 'across', 1, 0);
+  });
+
+  it('moves on from anywhere inside a word', () => {
+    const { result } = setup();
+    act(() => result.current.selectCell(1, 3));
+    tab();
+    expectAt(result, 'across', 2, 0);
+  });
+
+  it('wraps from the last Across to the first Down, and from the last Down to the first Across', () => {
+    const { result } = setup();
+    act(() => result.current.selectClue(across[across.length - 1], 'across'));
+    tab();
+    expectAt(result, 'down', 0, 0);
+    tab(true);
+    expectAt(result, 'across', 4, 1);
+
+    act(() => result.current.selectClue(down[down.length - 1], 'down'));
+    tab();
+    expectAt(result, 'across', 0, 0);
+    tab(true);
+    expectAt(result, 'down', 1, 4);
+  });
+
+  it('skips words with no empty squares, in both directions', () => {
+    const { result } = setup();
+    for (let col = 0; col < 5; col++) typeAt(result, 1, col); // fill 5-Across
+    act(() => result.current.selectClue(across[0], 'across'));
+    tab();
+    expectAt(result, 'across', 2, 0);
+    tab(true);
+    expectAt(result, 'across', 0, 0);
+  });
+
+  it('lands on the first empty square of a partly filled word', () => {
+    const { result } = setup();
+    typeAt(result, 1, 0);
+    typeAt(result, 1, 1);
+    act(() => result.current.selectClue(across[0], 'across'));
+    tab();
+    expectAt(result, 'across', 1, 2);
+
+    act(() => result.current.selectClue(across[0], 'across'));
+    act(() => result.current.selectClue(across[1], 'across'));
+    expectAt(result, 'across', 1, 2);
+  });
+
+  it('lands on a gap in the middle of a word', () => {
+    const { result } = setup();
+    typeAt(result, 1, 0);
+    typeAt(result, 1, 2);
+    act(() => result.current.selectClue(across[1], 'across'));
+    expectAt(result, 'across', 1, 1);
+  });
+
+  it('selects the first square of a full word when its clue is clicked', () => {
+    const { result } = setup();
+    for (let col = 0; col < 5; col++) typeAt(result, 1, col);
+    act(() => result.current.selectClue(across[1], 'across'));
+    expectAt(result, 'across', 1, 0);
+  });
+
+  it('still moves to the next clue when the whole grid is full', () => {
+    const { result } = setup();
+    for (const { row, col } of whiteCells) typeAt(result, row, col);
+    act(() => result.current.selectClue(across[0], 'across'));
+    tab();
+    expectAt(result, 'across', 1, 0);
+    tab(true);
+    expectAt(result, 'across', 0, 0);
+  });
+
+  it('keeps Space for switching direction', () => {
+    const { result } = setup();
+    press(' ');
+    expectAt(result, 'down', 0, 0);
+    press(' ');
+    expectAt(result, 'across', 0, 0);
+  });
+});

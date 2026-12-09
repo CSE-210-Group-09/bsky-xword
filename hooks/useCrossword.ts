@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { CellPosition, Clue, Direction, Puzzle } from '../types';
 import {
-  emptyGrid, emptyMarks, findActiveClue, firstWhiteCell, isBlack, isSolved, nextCell, prevCell, setMark,
+  adjacentClue, emptyGrid, emptyMarks, entryCell, findActiveClue, firstWhiteCell, isBlack, isSolved, nextCell,
+  prevCell, setMark,
 } from '../lib/puzzles/grid';
 import type { SavedProgress } from '../lib/puzzles/progress';
 import { CHECK_PENALTY_SECONDS, REVEAL_PENALTY_SECONDS } from './useTimer';
@@ -70,9 +71,16 @@ export function useCrossword(puzzle: Puzzle, { disabled, onComplete, onPenalty, 
         let r = row - 1;
         while (r >= 0 && isBlack(puzzle, r, col)) r--;
         if (r >= 0) setSelectedCell({ row: r, col });
-      } else if (e.key === ' ' || e.key === 'Tab') {
+      } else if (e.key === ' ') {
         e.preventDefault();
         setDirection((prev) => (prev === 'across' ? 'down' : 'across'));
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const current = findActiveClue(puzzle, selectedCell, direction);
+        if (!current) return;
+        const target = adjacentClue(puzzle, current, direction, grid, e.shiftKey ? -1 : 1);
+        setDirection(target.direction);
+        setSelectedCell(entryCell(target.clue, target.direction, grid));
       } else if (e.key === 'Backspace') {
         e.preventDefault();
         if (isCompleted) return; // one attempt (ADR 0008): a finished grid is locked
@@ -136,10 +144,10 @@ export function useCrossword(puzzle: Puzzle, { disabled, onComplete, onPenalty, 
     }
   };
 
-  // Clue click: jump to the clue's first cell
+  // Clue click: jump to the word's first empty cell
   const selectClue = (clue: Clue, dir: Direction) => {
     setDirection(dir);
-    setSelectedCell({ row: clue.row, col: clue.col });
+    setSelectedCell(entryCell(clue, dir, grid));
   };
 
   // Reveal the selected cell's answer. A cell already revealed costs nothing.
