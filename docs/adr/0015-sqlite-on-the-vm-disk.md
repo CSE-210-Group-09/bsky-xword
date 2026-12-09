@@ -34,6 +34,7 @@ Option 1:
   - `/usr/local/bin/xword-backup` runs `sqlite3 xword.db ".backup …"` into `/srv/xword/backups/xword-YYYY-MM-DD.db`.
   - It deletes copies older than 7 days.
   - `.backup` uses SQLite's online backup, which is safe while the app is writing.
+  - **Verified 2026-12-09:** `/srv/xword/backups` held `xword-2026-12-06.db`, `-07` and `-08`, each written at 10:15 UTC and readable only by root.
 - **One VM only.** SQLite has no replication.
 
 ### Restore
